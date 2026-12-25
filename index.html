@@ -24,7 +24,7 @@
     <ol>
       <li>Kalau baru mulai, baca <b>Bab 1</b> dulu. Konsep awan, faktor skala, dan komposit dipakai di semua bab lain.</li>
       <li>Setelah itu, lompat ke bab yang kamu butuhkan.</li>
-      <li>Tutup dengan <b>Bab 11</b> untuk mengubah peta jadi tabel per wilayah, plus checklist sebelum menyimpulkan.</li>
+      <li>Tutup dengan <b>Bab 8</b> untuk mengubah peta jadi tabel per wilayah, plus checklist sebelum menyimpulkan.</li>
     </ol>
     <p style="margin:10px 0 0;font-size:.9rem;color:var(--muted)">Kode sudah disusun mengikuti katalog Earth Engine, tapi belum diuji satu per satu. Selalu cek halaman dataset di katalog sebelum analisis final.</p>
   </div>
@@ -38,23 +38,20 @@
   <div class="grid3">
     <a class="card" href="dasar.html"><div class="ic">🛰️</div><h4>1 · Dasar penginderaan jauh & citra</h4><p>Bagaimana satelit "melihat", memilih Sentinel-2 atau Landsat, masking awan, faktor skala, komposit, dan resolusi.</p><div class="meta">Wajib dibaca pertama</div></a>
     <a class="card" href="indeks.html"><div class="ic">🌿</div><h4>2 · Indeks spektral: NDVI, NDBI, NDWI</h4><p>Kenapa daun terang di inframerah, kenapa air gelap, dan bagaimana satu rumus sederhana memisahkan vegetasi, bangunan, dan air.</p><div class="meta">Ada simulator interaktif</div></a>
-    <a class="card" href="agregasi.html"><div class="ic">📊</div><h4>11 · Agregasi ke wilayah & checklist</h4><p>Mengubah raster jadi angka per kabupaten/kecamatan: reducer, skala, ekspor, kesalahan umum, checklist akhir, dan referensi dataset.</p><div class="meta">Penutup semua bab</div></a>
+    <a class="card" href="agregasi.html"><div class="ic">📊</div><h4>8 · Agregasi ke wilayah & checklist</h4><p>Mengubah raster jadi angka per kabupaten/kecamatan: reducer, skala, ekspor, kesalahan umum, checklist akhir, dan referensi dataset.</p><div class="meta">Penutup semua bab</div></a>
   </div>
 
   <h3>Iklim, sosial-ekonomi, dan bentang alam</h3>
-  <div class="grid4">
-    <a class="card" href="iklim.html"><div class="ic">🌧️</div><h4>3 · Curah hujan & temperatur</h4><p>CHIRPS, IMERG, ERA5-Land, MODIS LST. Jebakan satuan dan beda suhu permukaan vs suhu udara.</p></a>
-    <a class="card" href="lampu-malam.html"><div class="ic">🌃</div><h4>4 · Lampu malam</h4><p>VIIRS sebagai proksi aktivitas ekonomi: produk, pembersihan noise, gas flare, Sum of Lights.</p></a>
-    <a class="card" href="populasi.html"><div class="ic">👥</div><h4>5 · Populasi penduduk</h4><p>WorldPop, GHSL, LandScan: bagaimana grid penduduk dibuat, dan kenapa harus dijumlah, bukan dirata-rata.</p></a>
-    <a class="card" href="topografi.html"><div class="ic">⛰️</div><h4>6 · Topografi & lereng</h4><p>DEMNAS, Copernicus, SRTM; DSM vs DTM; kelas lereng; jebakan proyeksi saat menghitung lereng.</p></a>
+  <div class="grid3">
+    <a class="card" href="iklim.html"><div class="ic">🌧️</div><h4>3 · Hujan, suhu & polusi udara</h4><p>CHIRPS, IMERG, ERA5-Land, MODIS LST, Sentinel-5P, AOD. Jebakan satuan, suhu permukaan vs suhu udara, kolom gas vs konsentrasi permukaan.</p></a>
+    <a class="card" href="lampu-malam.html"><div class="ic">🌃</div><h4>4 · Lampu malam & populasi</h4><p>VIIRS sebagai proksi aktivitas ekonomi (noise, gas flare, Sum of Lights) dan grid penduduk WorldPop/GHSL: kenapa harus dijumlah, kalibrasi ke BPS, penduduk terpapar.</p></a>
+    <a class="card" href="topografi.html"><div class="ic">⛰️</div><h4>5 · Topografi & lereng</h4><p>DEMNAS, Copernicus, SRTM; DSM vs DTM; kelas lereng; jebakan proyeksi saat menghitung lereng.</p></a>
   </div>
 
-  <h3>Bencana, lingkungan, dan mobilitas</h3>
-  <div class="grid4">
-    <a class="card" href="bencana.html"><div class="ic">🔥</div><h4>7 · Kekeringan, banjir, kebakaran</h4><p>SPI & VCI, deteksi banjir dengan radar Sentinel-1, titik panas vs area terbakar.</p></a>
-    <a class="card" href="polusi.html"><div class="ic">🏭</div><h4>8 · Polusi udara</h4><p>Sentinel-5P (NO₂, CO, SO₂), AOD, PM2.5. Kolom atmosfer bukan konsentrasi di permukaan.</p></a>
-    <a class="card" href="transportasi.html"><div class="ic">🛣️</div><h4>9 · Transportasi & aksesibilitas</h4><p>Jaringan jalan OSM, waktu tempuh ke kota/faskes, friction surface.</p></a>
-    <a class="card" href="pergerakan.html"><div class="ic">🚢</div><h4>10 · Kapal, pesawat & kereta</h4><p>AIS, ADS-B, API Global Fishing Watch, PortWatch, OpenSky, dan status data KRL/KAI.</p></a>
+  <h3>Bencana dan mobilitas</h3>
+  <div class="grid2">
+    <a class="card" href="bencana.html"><div class="ic">🔥</div><h4>6 · Kekeringan, banjir, kebakaran</h4><p>SPI & VCI, deteksi banjir dengan radar Sentinel-1, titik panas vs area terbakar, dNBR.</p></a>
+    <a class="card" href="transportasi.html"><div class="ic">🚢</div><h4>7 · Transportasi & pergerakan</h4><p>Jaringan jalan OSM, waktu tempuh ke kota/faskes, friction surface; pergerakan kapal & pesawat lewat AIS/ADS-B (Global Fishing Watch, PortWatch, OpenSky) dan status data KRL/KAI.</p></a>
   </div>
 </section>
 
@@ -80,7 +77,7 @@
   <div class="grid3">
     <div class="card"><h4>Akun Google Earth Engine</h4><p>Daftar di earthengine.google.com (gratis untuk riset/non-komersial) dan buat Cloud project. Kode JavaScript dijalankan di <i>Code Editor</i> (code.earthengine.google.com).</p></div>
     <div class="card"><h4>Batas wilayah</h4><p>Siapkan batas administrasi terbaru dari BPS atau BIG, lalu unggah sebagai asset. Untuk latihan, <code>FAO/GAUL/2015/level2</code> sudah tersedia di Earth Engine (tapi pemekaran wilayah setelah 2015 belum masuk).</p></div>
-    <div class="card"><h4>Python (opsional)</h4><p>Untuk Bab 10 (API kapal & pesawat) dan analisis lanjutan: <code>requests</code>, <code>pandas</code>, <code>geopandas</code>, dan <code>earthengine-api</code>.</p></div>
+    <div class="card"><h4>Python (opsional)</h4><p>Untuk Bab 7 (API kapal & pesawat) dan analisis lanjutan: <code>requests</code>, <code>pandas</code>, <code>geopandas</code>, dan <code>earthengine-api</code>.</p></div>
   </div>
 </section>
 

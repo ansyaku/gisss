@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4 · Lampu malam (VIIRS) — gisss</title>
+<title>4 · Lampu malam & populasi — gisss</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
@@ -16,19 +16,23 @@
 <header class="hero">
   <div>
     <div class="kicker">Bab 4 · Sosial-ekonomi</div>
-    <h1>Lampu malam: mengukur aktivitas dari luar angkasa</h1>
-    <p>Cahaya buatan di malam hari berkorelasi dengan kepadatan penduduk, elektrifikasi, dan aktivitas ekonomi. Karena itu data ini banyak dipakai ekonom sebagai proksi PDB di wilayah yang datanya terbatas. Tapi tidak semua cahaya adalah ekonomi.</p>
+    <h1>Lampu malam & populasi penduduk</h1>
+    <p>Dua data yang paling sering dipakai untuk mengukur manusia dan aktivitasnya dari peta. Lampu malam (VIIRS) menangkap cahaya buatan, proksi aktivitas ekonomi dan elektrifikasi. Grid penduduk (WorldPop, GHSL) membagi angka sensus ke dalam piksel, dasar untuk menghitung kepadatan dan penduduk terpapar bahaya. Keduanya sering dipakai bersama, misalnya cahaya per kapita.</p>
+    <p>Bab ini terbagi dua: <a href="#konsep">Bagian A · lampu malam</a> dan <a href="#pop-konsep">Bagian B · populasi</a>.</p>
   </div>
   <div class="learn">
     <h4>Setelah bab ini kamu bisa</h4>
     <ul>
-      <li>Memilih produk VIIRS yang tepat (bulanan, tahunan, harian)</li>
-      <li>Membersihkan noise, awan, gas flare, dan kapal</li>
-      <li>Menghitung Sum of Lights per wilayah</li>
-      <li>Membaca hasilnya dengan batasan yang jujur</li>
+      <li>Memilih produk VIIRS yang tepat dan membersihkan noise, gas flare, serta kapal</li>
+      <li>Menghitung Sum of Lights per wilayah dan membaca batasannya</li>
+      <li>Menjelaskan bagaimana grid penduduk dibuat dan memilih WorldPop, GHSL, atau LandScan</li>
+      <li>Menjumlah penduduk dengan benar, mengkalibrasinya ke BPS, dan menghitung penduduk terpapar</li>
     </ul>
   </div>
 </header>
+
+<div class="partdiv"><span>Bagian A</span><h2>Lampu malam</h2><p>Cahaya buatan di malam hari sebagai proksi aktivitas ekonomi, elektrifikasi, dan urbanisasi.</p></div>
+
 
 <!-- ================================================= -->
 <section class="ch" id="konsep">
@@ -86,7 +90,7 @@
   <h3 id="nonekonomi">Cahaya yang bukan aktivitas ekonomi</h3>
   <div class="grid3">
     <div class="card"><h4>🔥 Gas flare</h4><p>Nyala gas di ladang minyak dan kilang (Kalimantan Timur, Riau, Natuna, lepas pantai Jawa) sangat terang dan konstan. Bisa membuat kabupaten penghasil migas tampak lebih "makmur" dari kenyataannya. Mask dengan VNL <code>average_masked</code> atau poligon lokasi flare.</p></div>
-    <div class="card"><h4>🌋 Kebakaran</h4><p>Karhutla di Sumatra dan Kalimantan (Agustus–Oktober) menghasilkan lonjakan cahaya sementara. Produk tahunan sudah membuangnya; untuk data bulanan, silangkan dengan data hotspot (Bab 7).</p></div>
+    <div class="card"><h4>🌋 Kebakaran</h4><p>Karhutla di Sumatra dan Kalimantan (Agustus–Oktober) menghasilkan lonjakan cahaya sementara. Produk tahunan sudah membuangnya; untuk data bulanan, silangkan dengan data hotspot (Bab 6).</p></div>
     <div class="card"><h4>🚤 Kapal nelayan</h4><p>Kapal penangkap cumi memakai lampu sangat terang dan terlihat jelas di laut. Clip analisis ke daratan (dengan buffer garis pantai kecil supaya kota pelabuhan tetap terhitung).</p></div>
   </div>
 
@@ -174,7 +178,7 @@ var perubahan = saat.subtract(sebelum).divide(sebelum.add(1));
   </details>
 
   <div class="summary">
-    <h4>Ringkasan Bab 4</h4>
+    <h4>Ringkasan: lampu malam</h4>
     <ul>
       <li>VIIRS DNB mengukur radiansi malam (nW/cm²/sr) sekitar pukul 01.30.</li>
       <li>Tahunan (<code>average_masked</code>) untuk antarwilayah; bulanan untuk musiman (bersihkan sendiri); Black Marble untuk peristiwa.</li>
@@ -185,10 +189,201 @@ var perubahan = saat.subtract(sebelum).divide(sebelum.add(1));
   </div>
 </section>
 
+<div class="partdiv"><span>Bagian B</span><h2>Populasi penduduk</h2><p>Untuk menghitung berapa orang tinggal di zona banjir, di lereng curam, atau dalam radius tertentu dari rumah sakit, kita butuh penduduk dalam bentuk grid. Cara mengolahnya berbeda dari data satelit lain.</p></div>
+
+<section class="ch" id="pop-konsep">
+  <h2>Grid penduduk bukan hasil "foto" satelit</h2>
+  <p class="sub">Satelit tidak bisa menghitung orang. Grid penduduk adalah hasil model yang membagi angka sensus ke dalam piksel.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Prosesnya disebut <b>dasimetrik</b> (<i>dasymetric mapping</i>). Mulai dari jumlah penduduk per unit administrasi (misalnya kecamatan: 10.000 jiwa). Lalu model memutuskan piksel mana di dalam kecamatan itu yang kemungkinan dihuni dan seberapa padat, berdasarkan <b>kovariat</b>:</p>
+      <ul>
+        <li>keberadaan dan kepadatan bangunan (dari citra resolusi tinggi),</li>
+        <li>lampu malam, jaringan jalan, tutupan lahan,</li>
+        <li>lereng, ketinggian, jarak ke sungai, dan lain-lain.</li>
+      </ul>
+      <p>Piksel dengan banyak bangunan mendapat porsi penduduk besar, hutan dan sawah mendapat sedikit atau nol. Total semua piksel di kecamatan itu tetap 10.000.</p>
+      <p>Konsekuensinya: <b>kualitas grid sangat bergantung pada model dan kovariatnya</b>. Dua dataset untuk wilayah yang sama bisa memberi angka per desa yang sangat berbeda, terutama di wilayah dengan data sensus kasar atau tutupan hutan luas (Papua, Kalimantan).</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 380 210" role="img" aria-label="Ilustrasi pemetaan dasimetrik">
+        <rect x="10" y="30" width="150" height="150" rx="6" fill="#c05621" opacity=".35"/>
+        <text x="85" y="100" text-anchor="middle" font-size="14" font-weight="700">Kecamatan</text>
+        <text x="85" y="120" text-anchor="middle" font-size="13">10.000 jiwa</text>
+        <text x="85" y="20" text-anchor="middle" font-size="12" class="mut">Data sensus</text>
+        <text x="190" y="110" text-anchor="middle" font-size="22">→</text>
+        <g id="grid"></g>
+        <text x="295" y="20" text-anchor="middle" font-size="12" class="mut">Grid (dibagi menurut bangunan)</text>
+      </svg>
+      <figcaption>Total tetap 10.000, tapi tersebar menurut kemungkinan hunian: pusat permukiman gelap, hutan/sawah terang.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="pop-pilih">
+  <h2>Memilih dataset</h2>
+  <p class="sub">Tidak ada yang "paling benar". Pilih sesuai pertanyaan, lalu uji dengan satu dataset lain.</p>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">umum</span><h4>WorldPop</h4>
+      <p>100 m, tahunan 2000–2020. Versi di Earth Engine adalah <b>unconstrained</b>: penduduk disebar ke semua piksel daratan, termasuk hutan, dengan nilai kecil.</p>
+      <p><code>WorldPop/GP/100m/pop</code>; per umur & jenis kelamin: <code>WorldPop/GP/100m/pop_age_sex</code></p>
+      <div class="meta">Versi <b>constrained</b> (hanya di piksel yang ada bangunannya) lebih baik untuk paparan bencana; unduh dari worldpop.org lalu unggah sebagai asset.</div></div>
+    <div class="card"><h4>GHSL GHS-POP</h4>
+      <p>100 m, per 5 tahun dari 1975 sampai proyeksi 2030. Dibuat dari luas bangunan yang dideteksi Landsat/Sentinel.</p>
+      <p><code>JRC/GHSL/P2023A/GHS_POP</code></p>
+      <div class="meta">Cocok untuk tren jangka panjang dan urbanisasi. Pasangan <code>GHS_SMOD</code> mengklasifikasikan piksel jadi kota / semi-urban / perdesaan.</div></div>
+    <div class="card"><h4>LandScan Global</h4>
+      <p>~1 km, tahunan. Mengukur penduduk <b>ambient</b>: rata-rata keberadaan orang dalam 24 jam, termasuk pekerja dan komuter.</p>
+      <p>Katalog komunitas: <code>projects/sat-io/open-datasets/ORNL/LANDSCAN_GLOBAL</code></p>
+      <div class="meta">Untuk paparan bencana siang hari (kantor, pasar), bukan tempat tinggal.</div></div>
+    <div class="card"><h4>Meta HRSL</h4>
+      <p>30 m, berbasis deteksi bangunan dengan machine learning. Ada lapisan anak, lansia, dan perempuan usia subur.</p>
+      <div class="meta">Unduh dari Humanitarian Data Exchange (HDX).</div></div>
+    <div class="card"><h4>Google Open Buildings</h4>
+      <p>Poligon bangunan (v3) dan raster kepadatan & tinggi bangunan 2016–2023 (versi temporal). Bahan untuk membuat grid sendiri.</p>
+      <p><code>GOOGLE/Research/open-buildings/v3/polygons</code></p>
+      <div class="meta">Filter <code>confidence ≥ 0,75</code> untuk mengurangi deteksi palsu.</div></div>
+    <div class="card"><h4>BPS (resmi)</h4>
+      <p>Sensus Penduduk 2020, proyeksi penduduk tahunan, Kabupaten/Kota Dalam Angka; data Dukcapil.</p>
+      <div class="meta">Bukan grid, tapi <b>angka acuan</b> untuk mengkalibrasi total grid.</div></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="jumlah">
+  <h2>Aturan emas: penduduk dijumlah, bukan dirata-rata</h2>
+  <p class="sub">Ini perbedaan paling penting antara grid penduduk dan data satelit lain.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>NDVI atau suhu adalah besaran <b>intensif</b>: nilainya tidak bergantung ukuran piksel, jadi wajar dirata-rata. Penduduk adalah besaran <b>ekstensif</b> (count): setiap piksel berisi jumlah orang. Total wilayah = <b>jumlah</b> semua pikselnya.</p>
+      <p>Ada dua jebakan teknis di Earth Engine:</p>
+      <ol>
+        <li><b>Reducer salah.</b> <code>mean()</code> memberi "rata-rata orang per piksel 100 m", bukan jumlah penduduk.</li>
+        <li><b>Skala terlalu besar.</b> Kalau <code>reduceRegion</code> dijalankan dengan <code>scale: 1000</code> pada data 100 m, Earth Engine tidak menjumlahkan 100 piksel kecil di dalam tiap piksel besar. Ia mengambil <i>sampel</i>, sehingga total meleset jauh. Selalu gunakan skala asli (~92,77 m untuk WorldPop).</li>
+      </ol>
+      <p>Hal yang sama berlaku saat mengubah resolusi: jangan resample bilinear. Kalau perlu agregasi ke grid lebih kasar, gunakan <code>reduceResolution</code> dengan <code>ee.Reducer.sum()</code>.</p>
+    </div>
+    <div>
+      <div class="box key"><b>Intinya</b><p><code>ee.Reducer.sum()</code> + <code>scale</code> = skala asli data. Cek hasilnya: total penduduk Indonesia dari grid harus mendekati angka BPS (sekitar 280 juta pada 2024).</p></div>
+      <div class="box info"><b>Kepadatan penduduk</b><p>Kepadatan = penduduk ÷ luas <b>daratan</b> (km²). Buang laut dan badan air besar dari luas, terutama untuk kabupaten kepulauan, supaya kepadatan tidak terlihat terlalu rendah. Untuk kepadatan permukiman, bagi dengan luas area terbangun.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="kalibrasi">
+  <h2>Kalibrasi ke angka BPS</h2>
+  <p class="sub">Grid global jarang tepat sama dengan angka resmi. Kita bisa memakai pola sebaran grid, tapi totalnya mengikuti BPS.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Langkahnya sederhana:</p>
+      <ol>
+        <li>Jumlahkan grid per kabupaten → <code>pop_grid</code>.</li>
+        <li>Gabungkan dengan tabel BPS per kabupaten (pakai kode wilayah BPS, bukan nama, karena ejaan sering beda) → <code>pop_bps</code>.</li>
+        <li>Hitung faktor = <code>pop_bps / pop_grid</code>.</li>
+        <li>Kalikan setiap piksel dengan faktor kabupatennya.</li>
+      </ol>
+      <p>Hasilnya: total per kabupaten sama dengan BPS, tapi pola di dalam kabupaten tetap mengikuti model grid. Teknik yang sama dipakai untuk memperbarui grid 2020 ke tahun terbaru dengan proyeksi penduduk BPS.</p>
+    </div>
+    <div class="box warn"><b>Perhatikan tahun dan batas wilayah</b>
+      <p>WorldPop di Earth Engine berhenti di 2020; GHSL 2025/2030 adalah proyeksi. Batas wilayah juga berubah karena pemekaran. Pastikan batas yang dipakai sesuai tahun data BPS.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="paparan">
+  <h2>Menghitung penduduk terpapar</h2>
+  <p class="sub">Penggunaan paling umum grid penduduk: berapa orang tinggal di area berbahaya atau jauh dari layanan?</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Prinsipnya: buat <b>mask bahaya</b> (misalnya area banjir dari Bab 6, lereng sangat curam dari Bab 5, atau NO₂ tinggi dari Bab 3), lalu jumlahkan penduduk di piksel yang masuk mask itu.</p>
+      <p>Satu detail teknis penting: mask bahaya dan grid penduduk biasanya beda resolusi (misalnya banjir 10 m, penduduk 100 m). Proyeksikan mask ke grid penduduk lebih dulu, lalu tentukan aturannya. Contohnya, piksel penduduk dianggap terpapar jika lebih dari 50% luasnya tergenang, atau kalikan penduduk dengan fraksi luas yang tergenang.</p>
+      <p>Untuk kelompok rentan, gunakan WorldPop per umur: balita (0–4 tahun) dan lansia (65+) sering jadi fokus analisis kesehatan dan bencana.</p>
+    </div>
+    <div class="box info"><b>Siang vs malam</b><p>WorldPop dan GHSL menggambarkan tempat tinggal, artinya kondisi malam hari. Gempa atau banjir pada jam kerja memengaruhi distribusi yang berbeda; LandScan (ambient) lebih mendekati kondisi siang.</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: total & kepadatan per kabupaten, kelompok umur, paparan <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// WorldPop 2020 Indonesia
+var wp = ee.ImageCollection('WorldPop/GP/100m/pop')
+  .filter(ee.Filter.eq('country', 'IDN'))
+  .filter(ee.Filter.eq('year', 2020))
+  .first().select('population');
+var wpScale = wp.projection().nominalScale();   // ~92.77 m
+
+var kab = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM0_NAME', 'Indonesia'));
+
+// 1) Total penduduk per kabupaten — SUM di skala asli
+var popKab = wp.reduceRegions({
+  collection: kab, reducer: ee.Reducer.sum().setOutputs(['pop_grid']),
+  scale: wpScale, tileScale: 4
+});
+
+// 2) Luas daratan & kepadatan
+var darat = ee.Image('JRC/GSW1_4/GlobalSurfaceWater').select('occurrence').unmask(0).lt(50);
+var luasDarat = ee.Image.pixelArea().divide(1e6).updateMask(darat).rename('land_km2');
+popKab = luasDarat.reduceRegions({
+  collection: popKab, reducer: ee.Reducer.sum().setOutputs(['land_km2']),
+  scale: 100, tileScale: 4
+}).map(function(f) {
+  return f.set('density', ee.Number(f.get('pop_grid')).divide(f.get('land_km2')));
+});
+Export.table.toDrive({collection: popKab, description: 'pop_kab', fileFormat: 'CSV'});
+
+// 3) Kelompok rentan dari data umur & jenis kelamin
+var as = ee.ImageCollection('WorldPop/GP/100m/pop_age_sex')
+  .filter(ee.Filter.eq('country', 'IDN')).filter(ee.Filter.eq('year', 2020)).first();
+print('Nama band umur', as.bandNames());      // cek nama band sebelum dipakai
+var balita = as.select(['M_0', 'F_0', 'M_1', 'F_1']).reduce(ee.Reducer.sum());
+var lansia = as.select(['M_65', 'F_65', 'M_70', 'F_70', 'M_75', 'F_75', 'M_80', 'F_80'])
+               .reduce(ee.Reducer.sum());
+
+// 4) Paparan: penduduk di area banjir (mask 'banjir' dari Bab 6, resolusi 10 m)
+//    → fraksi luas tergenang per piksel penduduk, lalu kalikan
+var fraksi = banjir.unmask(0)
+  .reduceResolution({reducer: ee.Reducer.mean(), maxPixels: 1024})
+  .reproject(wp.projection());
+var terpapar = wp.multiply(fraksi).reduceRegion({
+  reducer: ee.Reducer.sum(), geometry: aoi, scale: wpScale, maxPixels: 1e13
+});
+print('Penduduk terpapar banjir', terpapar);
+
+// 5) GHSL: tren 2000 → 2020
+var ghs = ee.ImageCollection('JRC/GHSL/P2023A/GHS_POP');
+print(ghs.aggregate_array('system:index'));   // cek ID epoch yang tersedia</code></pre>
+  </details>
+
+  <div class="summary">
+    <h4>Ringkasan: populasi</h4>
+    <ul>
+      <li>Grid penduduk = model dasimetrik dari sensus + kovariat; kualitasnya bergantung pada model.</li>
+      <li>WorldPop (tahunan, 2000–2020), GHSL (1975–2030, urbanisasi), LandScan (ambient/siang).</li>
+      <li>Selalu <code>sum()</code> di skala asli; jangan <code>mean()</code>, jangan resample bilinear.</li>
+      <li>Kalibrasi total per kabupaten ke BPS memakai kode wilayah.</li>
+      <li>Paparan: proyeksikan mask bahaya ke grid penduduk, lalu jumlahkan.</li>
+    </ul>
+  </div>
+</section>
+
 <div class="pager" id="pager"></div>
-<footer>Rujukan: Elvidge et al. (2017, 2021) VIIRS Nighttime Lights; Román et al. (2018) Black Marble; Henderson, Storeygard & Weil (2012); Li et al. (2020) harmonisasi DMSP–VIIRS.</footer>
+<footer>Rujukan: Elvidge et al. (2017, 2021) VIIRS Nighttime Lights; Román et al. (2018) Black Marble; Henderson, Storeygard & Weil (2012); Li et al. (2020) harmonisasi DMSP–VIIRS; Rujukan: Stevens et al. (2015) WorldPop; Schiavina et al. (2023) GHSL; Rose et al. (2020) LandScan; Sirko et al. (2021) Google Open Buildings; BPS Sensus Penduduk 2020.</footer>
 </main>
 </div>
 <script src="assets/site.js"></script>
+<script>
+// grid ilustrasi dasimetrik
+(function(){
+  var v=[[0,0,1,2,1],[0,1,4,8,3],[0,2,9,12,5],[0,1,5,6,2],[0,0,1,1,0]], g='', s=26, x0=230, y0=40;
+  var max=12;
+  v.forEach(function(row,r){ row.forEach(function(n,c){
+    var o=0.08+0.85*n/max;
+    g+='<rect x="'+(x0+c*s)+'" y="'+(y0+r*s)+'" width="'+(s-2)+'" height="'+(s-2)+'" fill="#c05621" opacity="'+o.toFixed(2)+'"/>';
+  });});
+  document.getElementById('grid').innerHTML=g;
+})();
+</script>
 </body>
 </html>

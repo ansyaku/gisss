@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>7 · Kekeringan, banjir, kebakaran — gisss</title>
+<title>6 · Kekeringan, banjir, kebakaran — gisss</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
@@ -15,7 +15,7 @@
 
 <header class="hero">
   <div>
-    <div class="kicker">Bab 7 · Bencana</div>
+    <div class="kicker">Bab 6 · Bencana</div>
     <h1>Kekeringan, banjir, dan kebakaran hutan & lahan</h1>
     <p>Tiga bencana hidrometeorologi yang paling sering terjadi di Indonesia. Masing-masing butuh pendekatan berbeda. Kekeringan adalah "bencana lambat" yang diukur sebagai penyimpangan dari normal. Banjir terjadi di bawah awan, jadi butuh radar. Kebakaran punya dua jejak: api yang menyala dan bekas yang ditinggalkan.</p>
   </div>
@@ -134,7 +134,7 @@ Map.addLayer(vci.clip(aoi), {min: 0, max: 100, palette: ['#a50026', '#fee08b', '
     <div><b>Kurangi speckle</b>Radar berbintik-bintik (speckle). Haluskan dengan filter median 30–50 m sebelum dibandingkan.</div>
     <div><b>Hitung perubahan</b>Selisih dalam dB (sesudah − sebelum). Penurunan &gt; 3 dB adalah kandidat banjir.</div>
     <div><b>Buang yang bukan banjir</b>Air permanen (JRC), lereng &gt; 5°, area tinggi di atas sungai (HAND &gt; 20 m), klaster sangat kecil.</div>
-    <div><b>Hitung dampak</b>Luas genangan, penduduk terpapar (Bab 5), sawah terdampak (WorldCover kelas 40).</div>
+    <div><b>Hitung dampak</b>Luas genangan, penduduk terpapar (Bab 4), sawah terdampak (WorldCover kelas 40).</div>
   </div>
 
   <div class="grid3">
@@ -264,10 +264,10 @@ var parah = dnbr.gt(0.44).selfMask();
 Map.addLayer(dnbr.clip(aoi), {min: -0.1, max: 0.8,
   palette: ['#1a9850', '#ffffbf', '#fdae61', '#d73027', '#67001f']}, 'dNBR');</code></pre>
   </details>
-  <div class="box info"><b>Asap kebakaran</b><p>Kabut asap bisa dipantau dengan AOD MODIS (<code>MODIS/061/MCD19A2_GRANULES</code>) dan indeks aerosol Sentinel-5P. Dibahas di <a href="polusi.html">Bab 8</a>.</p></div>
+  <div class="box info"><b>Asap kebakaran</b><p>Kabut asap bisa dipantau dengan AOD MODIS (<code>MODIS/061/MCD19A2_GRANULES</code>) dan indeks aerosol Sentinel-5P. Dibahas di <a href="iklim.html#kolom">Bab 3</a>.</p></div>
 
   <div class="summary">
-    <h4>Ringkasan Bab 7</h4>
+    <h4>Ringkasan Bab 6</h4>
     <ul>
       <li>Kekeringan = penyimpangan dari normal; pilih indikator sesuai tahap (SPI/persen normal → VCI/VHI → air permukaan).</li>
       <li>Banjir: Sentinel-1, orbit sama, kurangi speckle, deteksi perubahan, buang air permanen/lereng/HAND tinggi.</li>

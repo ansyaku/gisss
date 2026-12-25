@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3 · Curah hujan & temperatur — gisss</title>
+<title>3 · Hujan, suhu & polusi udara — gisss</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
@@ -15,20 +15,25 @@
 
 <header class="hero">
   <div>
-    <div class="kicker">Bab 3 · Iklim</div>
-    <h1>Curah hujan & temperatur</h1>
-    <p>Data iklim terlihat sederhana, tinggal ambil angkanya. Tapi justru di sini kesalahan paling sering terjadi: satuan yang tertukar, cara menjumlah yang salah, dan menyamakan suhu permukaan tanah dengan suhu udara.</p>
+    <div class="kicker">Bab 3 · Iklim & kualitas udara</div>
+    <h1>Curah hujan, temperatur & polusi udara</h1>
+    <p>Tiga hal yang kita rasakan langsung dari atmosfer: hujan, panas, dan udara yang kita hirup. Datanya terlihat sederhana, tinggal ambil angkanya. Tapi justru di sini kesalahan paling sering terjadi: satuan yang tertukar, cara menjumlah yang salah, suhu permukaan tanah yang dianggap suhu udara, dan kolom gas di atmosfer yang dianggap konsentrasi di permukaan.</p>
+    <p>Bab ini terbagi dua: <a href="#hujan">Bagian A · hujan & suhu</a> dan <a href="#kolom">Bagian B · polusi udara</a>.</p>
   </div>
   <div class="learn">
     <h4>Setelah bab ini kamu bisa</h4>
     <ul>
-      <li>Memilih antara CHIRPS, IMERG, dan ERA5-Land</li>
-      <li>Mengubah satuan dengan benar (mm/hari, mm/jam, meter)</li>
-      <li>Menghitung total, hari hujan, ekstrem, dan anomali</li>
+      <li>Memilih antara CHIRPS, IMERG, dan ERA5-Land, dan mengubah satuannya dengan benar</li>
+      <li>Menghitung total hujan, hari hujan, ekstrem, dan anomali</li>
       <li>Membedakan suhu permukaan (LST) dan suhu udara</li>
+      <li>Menjelaskan beda kolom atmosfer dan konsentrasi permukaan</li>
+      <li>Memilih produk Sentinel-5P dan memakai AOD sebagai proksi partikulat</li>
     </ul>
   </div>
 </header>
+
+<div class="partdiv"><span>Bagian A</span><h2>Curah hujan & temperatur</h2><p>Hujan dan suhu: dari mana datanya, satuannya, dan cara mengolahnya jadi indikator.</p></div>
+
 
 <!-- ================================================= -->
 <section class="ch" id="hujan">
@@ -67,7 +72,7 @@
       <p><b>Kelemahan:</b> hasil model, bukan observasi; hujan konvektif tropis sering kurang tepat lokasinya.</p>
       <p><code>ECMWF/ERA5_LAND/DAILY_AGGR</code> · satuan <b>meter</b></p></div>
   </div>
-  <p class="prose" style="margin-top:12px">Ada juga <b>TerraClimate</b> (<code>IDAHO_EPSCOR/TERRACLIMATE</code>), data bulanan ~4 km dalam mm, dengan variabel neraca air seperti defisit air dan PDSI. Berguna untuk analisis kekeringan (Bab 7).</p>
+  <p class="prose" style="margin-top:12px">Ada juga <b>TerraClimate</b> (<code>IDAHO_EPSCOR/TERRACLIMATE</code>), data bulanan ~4 km dalam mm, dengan variabel neraca air seperti defisit air dan PDSI. Berguna untuk analisis kekeringan (Bab 6).</p>
 </section>
 
 <!-- ================================================= -->
@@ -193,7 +198,7 @@ var era = ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR')
     <div class="card"><h4>Bias langit cerah</h4><p>LST hanya bisa diukur saat tidak berawan. Hari cerah biasanya lebih panas, sehingga rata-rata LST cenderung lebih tinggi dari kondisi sebenarnya. Laporkan jumlah observasi valid per piksel.</p></div>
     <div class="card"><h4>Konsisten jam pengamatan</h4><p>Jangan rata-ratakan Terra (10.30) dan Aqua (13.30) begitu saja; selisih 3 jam di siang hari itu besar. Pisahkan juga siang dan malam. Pulau panas kota sering lebih kuat di malam hari.</p></div>
     <div class="card"><h4>Kualitas MODIS</h4><p>Band <code>QC_Day</code>/<code>QC_Night</code>: dua bit pertama bernilai 00 (kualitas terbaik) atau 01 (baik, cek bit lain). Buang selebihnya.</p></div>
-    <div class="card"><h4>Ketinggian</h4><p>Suhu turun sekitar 6,5 °C per 1.000 m. Membandingkan Bandung (700 m) dengan Jakarta tanpa memperhitungkan elevasi akan menyesatkan. Kontrol dengan DEM (Bab 6).</p></div>
+    <div class="card"><h4>Ketinggian</h4><p>Suhu turun sekitar 6,5 °C per 1.000 m. Membandingkan Bandung (700 m) dengan Jakarta tanpa memperhitungkan elevasi akan menyesatkan. Kontrol dengan DEM (Bab 5).</p></div>
   </div>
   <div class="box key"><b>Konversi</b><p>Kelvin ke Celsius: <code>°C = K − 273,15</code>. Terapkan faktor skala dulu (MODIS × 0,02), baru dikurangi 273,15.</p></div>
 
@@ -224,7 +229,7 @@ Map.addLayer(lstMean, {min: 25, max: 45, palette: ['#313695', '#ffffbf', '#a5002
   </details>
 
   <div class="summary">
-    <h4>Ringkasan Bab 3</h4>
+    <h4>Ringkasan: hujan & suhu</h4>
     <ul>
       <li>CHIRPS (mm/hari) untuk deret panjang; IMERG (mm/jam, × 0,5 per citra) untuk intensitas; ERA5-Land (meter, × 1000) untuk konsistensi dengan variabel lain.</li>
       <li>Total = <code>sum()</code>; <code>mean()</code> = rata-rata harian. Lengkapi dengan hari hujan, ekstrem, dan anomali.</li>
@@ -234,8 +239,133 @@ Map.addLayer(lstMean, {min: 25, max: 45, palette: ['#313695', '#ffffbf', '#a5002
   </div>
 </section>
 
+<div class="partdiv"><span>Bagian B</span><h2>Polusi udara</h2><p>Satelit bisa memetakan gas pencemar seperti NO₂ dari kendaraan dan PLTU, CO dari kebakaran, dan SO₂ dari smelter, seragam untuk seluruh Indonesia. Tapi yang diukur satelit bukan udara yang kita hirup.</p></div>
+
+<section class="ch" id="kolom">
+  <h2>Kolom atmosfer, bukan udara di hidung kita</h2>
+  <p class="sub">Satelit melihat dari atas, menembus seluruh ketebalan atmosfer.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Instrumen <b>TROPOMI</b> di satelit Sentinel-5P (sejak 2018) mengukur cahaya matahari yang dipantulkan bumi dan diserap gas-gas di atmosfer. Dari pola serapannya, dihitung jumlah total molekul gas dalam satu "kolom" udara dari permukaan sampai lapisan atas, per satuan luas. Satuannya <b>mol/m²</b>.</p>
+      <p>Sebaliknya, standar kualitas udara (ISPU, WHO) memakai <b>konsentrasi di permukaan</b> dalam µg/m³. Hubungan keduanya tidak langsung. Jumlah kolom yang sama bisa berarti polutan menumpuk dekat permukaan (berbahaya), atau tersebar tinggi di atmosfer (kurang berbahaya). Ini dipengaruhi tinggi lapisan batas (<i>boundary layer</i>), angin, dan hujan.</p>
+      <p>Jadi data satelit paling tepat dipakai untuk <b>pola spasial</b> (di mana sumber emisi) dan <b>tren relatif</b> (naik atau turun), bukan untuk menyatakan "udara di kota X melebihi baku mutu".</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 360 250" role="img" aria-label="Kolom atmosfer">
+        <rect x="140" y="10" width="40" height="16" rx="3" fill="#4a5568"/><text x="160" y="42" text-anchor="middle" font-size="11" class="mut">Sentinel-5P</text>
+        <rect x="120" y="55" width="80" height="160" fill="#718096" opacity=".18" stroke="#718096" stroke-dasharray="4 3"/>
+        <g fill="#c05621">
+          <circle cx="140" cy="200" r="4"/><circle cx="165" cy="195" r="4"/><circle cx="185" cy="205" r="4"/><circle cx="150" cy="185" r="4"/><circle cx="175" cy="180" r="4"/>
+          <circle cx="160" cy="150" r="4"/><circle cx="135" cy="120" r="4"/><circle cx="180" cy="100" r="4"/>
+        </g>
+        <line x1="10" y1="215" x2="350" y2="215" stroke="#888" stroke-width="2"/>
+        <text x="215" y="130" font-size="12">kolom = jumlah semua</text>
+        <text x="215" y="146" font-size="12">molekul (mol/m²)</text>
+        <rect x="40" y="195" width="18" height="20" fill="#2b6cb0"/><text x="49" y="238" text-anchor="middle" font-size="11">stasiun</text>
+        <text x="10" y="185" font-size="11" style="fill:#2b6cb0">µg/m³ di permukaan</text>
+      </svg>
+      <figcaption>Satelit menjumlahkan seluruh molekul dalam kolom; stasiun mengukur udara tepat di permukaan.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="gas">
+  <h2>Polutan yang bisa dipantau</h2>
+  <p class="sub">Setiap gas punya sumber, umur di atmosfer, dan kualitas data yang berbeda.</p>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">paling andal</span><h4>NO₂ (nitrogen dioksida)</h4>
+      <p>Sumber: kendaraan, PLTU, industri. Umurnya pendek (beberapa jam), jadi menumpuk dekat sumbernya. Karena itu NO₂ adalah penanda emisi terbaik: kota, jalan tol, pelabuhan, kawasan industri, PLTU Suralaya terlihat jelas.</p>
+      <p><code>COPERNICUS/S5P/OFFL/L3_NO2</code> · band <code>tropospheric_NO2_column_number_density</code></p></div>
+    <div class="card"><h4>CO (karbon monoksida)</h4>
+      <p>Sumber: pembakaran tidak sempurna, terutama kebakaran hutan dan kendaraan. Umurnya panjang (berminggu-minggu), jadi menyebar jauh. Sangat bagus untuk memantau gumpalan asap karhutla.</p>
+      <p><code>COPERNICUS/S5P/OFFL/L3_CO</code> · band <code>CO_column_number_density</code></p></div>
+    <div class="card"><h4>SO₂ (sulfur dioksida)</h4>
+      <p>Sumber: PLTU batubara, smelter nikel, gunung api. Sinyalnya lemah dan noisy kecuali dari gunung api, sehingga butuh rata-rata panjang (tahunan).</p>
+      <p><code>COPERNICUS/S5P/OFFL/L3_SO2</code></p></div>
+    <div class="card"><h4>Indeks aerosol (asap & debu)</h4>
+      <p><i>Absorbing Aerosol Index</i>: nilai &gt; 1 menandai asap atau debu yang menyerap cahaya. Kualitatif, bagus untuk peta sebaran kabut asap.</p>
+      <p><code>COPERNICUS/S5P/OFFL/L3_AER_AI</code></p></div>
+    <div class="card"><h4>CH₄, HCHO, O₃</h4>
+      <p>Metana sangat jarang tersedia di tropis karena butuh langit sangat cerah. HCHO (formaldehida) adalah penanda senyawa organik volatil dan pembakaran biomassa. O₃ total kolom didominasi lapisan ozon stratosfer.</p></div>
+    <div class="card"><h4>PM2.5 (partikulat halus)</h4>
+      <p>Tidak diukur langsung oleh satelit. Pendekatannya lewat <b>AOD</b> atau model atmosfer, dibahas di bagian berikut.</p></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="pm">
+  <h2>Partikulat: AOD dan PM2.5</h2>
+  <p class="sub">PM2.5 adalah polutan paling berbahaya bagi kesehatan, tapi paling sulit dipetakan dari satelit.</p>
+  <div class="cols">
+    <div class="prose">
+      <p><b>AOD (Aerosol Optical Depth)</b> mengukur seberapa banyak cahaya matahari dihalangi partikel di seluruh kolom atmosfer. AOD 0,1 berarti udara bersih, di atas 1 berarti kabut tebal (seperti kabut asap karhutla). Produk terbaik di Earth Engine adalah <b>MODIS MAIAC</b> (<code>MODIS/061/MCD19A2_GRANULES</code>, band <code>Optical_Depth_055</code> × 0,001), resolusi 1 km, harian.</p>
+      <p>Mengubah AOD menjadi PM2.5 butuh model yang memperhitungkan kelembapan (partikel membengkak saat lembap), tinggi lapisan batas, dan kalibrasi dengan stasiun darat. Kelembapan tinggi di Indonesia membuat hubungan ini lebih rumit.</p>
+      <p>Alternatif siap pakai: <b>CAMS</b> (<code>ECMWF/CAMS/NRT</code>), model atmosfer Copernicus yang mengasimilasi data satelit. Band <code>particulate_matter_d_less_than_25_um_surface</code> dalam kg/m³ (× 10⁹ → µg/m³). Resolusinya kasar (~0,4°, ~45 km), cukup untuk tingkat provinsi, tidak untuk dalam kota.</p>
+    </div>
+    <div class="box key"><b>Untuk analisis kesehatan</b><p>Gunakan data stasiun (ISPU KLHK, stasiun kedutaan/swasta) bila ada. Data satelit berguna untuk mengisi wilayah tanpa stasiun dan memahami pola sebaran, tapi sebaiknya dikalibrasi dengan stasiun sebelum dipakai sebagai "konsentrasi".</p></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="setting">
+  <h2>Mengolah data Sentinel-5P dengan benar</h2>
+  <p class="sub">Lima hal yang membedakan analisis polusi yang meyakinkan dari yang menyesatkan.</p>
+  <div class="grid2">
+    <div class="card"><h4>1 · Pakai OFFL, bukan NRTI</h4><p>NRTI (near real-time) tersedia dalam beberapa jam tapi kurang akurat. OFFL (offline) diproses dengan data pendukung lengkap dan konsisten. Untuk analisis, selalu OFFL. Koleksi L3 di Earth Engine sudah membuang piksel berkualitas rendah (qa_value &lt; 0,75 untuk NO₂).</p></div>
+    <div class="card"><h4>2 · Jangan klaim detail palsu</h4><p>Resolusi asli TROPOMI 3,5 × 5,5 km (sejak Agustus 2019; sebelumnya 3,5 × 7 km). Earth Engine menyajikannya di grid ~1,1 km, tapi itu hanya resampling. Jangan analisis per kelurahan.</p></div>
+    <div class="card"><h4>3 · Rata-rata panjang</h4><p>Data harian banyak bolong karena awan. Gunakan rata-rata bulanan atau tahunan, dan simpan peta jumlah observasi. Peta harian hanya untuk peristiwa ekstrem (kabut asap).</p></div>
+    <div class="card"><h4>4 · Bandingkan musim yang sama</h4><p>Angin, hujan, dan tinggi lapisan batas berubah menurut musim, sehingga kolom NO₂ musim hujan dan kemarau berbeda walaupun emisinya sama. Bandingkan Juni–September 2019 dengan Juni–September 2024, bukan Januari dengan Agustus. Idealnya kontrol dengan data meteorologi ERA5.</p></div>
+    <div class="card"><h4>5 · Waspadai perubahan versi algoritma</h4><p>Algoritma NO₂ diperbarui sekitar 2021 (v1.x → v2.x), dan nilai di area tercemar naik ~10–40%. "Tren naik" 2018–2021 bisa sebagian disebabkan perubahan versi. Cek properti versi atau gunakan data hasil reprocessing yang konsisten.</p></div>
+    <div class="card"><h4>Konversi satuan</h4><p>Nilai NO₂ dalam mol/m² sangat kecil (sekitar 0,00005). Kalikan 10⁶ untuk µmol/m² supaya mudah dibaca. Satuan lain yang sering dipakai di literatur: molekul/cm² (× 6,022 × 10¹⁹ dari mol/m²).</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: NO₂ tahunan, perbandingan musim, AOD <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// NO2 troposfer rata-rata tahunan 2024, dalam µmol/m²
+var no2 = ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_NO2')
+  .filterDate('2024-01-01', '2025-01-01')
+  .select('tropospheric_NO2_column_number_density')
+  .map(function(i) { return i.multiply(1e6); });
+var no2Mean = no2.mean().clip(aoi);
+var no2N    = no2.count().clip(aoi);     // jumlah observasi
+
+// Perbandingan musim kemarau (Jun–Sep) 2019 vs 2024
+function rataMusim(tahun) {
+  return ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_NO2')
+    .filter(ee.Filter.calendarRange(tahun, tahun, 'year'))
+    .filter(ee.Filter.calendarRange(6, 9, 'month'))
+    .select('tropospheric_NO2_column_number_density').mean();
+}
+var perubahan = rataMusim(2024).subtract(rataMusim(2019)).divide(rataMusim(2019));
+
+// CO saat karhutla September 2023
+var co = ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_CO')
+  .filterDate('2023-09-01', '2023-10-01').select('CO_column_number_density').mean();
+
+// AOD MAIAC (1 km) rata-rata September 2023
+var aod = ee.ImageCollection('MODIS/061/MCD19A2_GRANULES')
+  .filterDate('2023-09-01', '2023-10-01')
+  .select('Optical_Depth_055')
+  .map(function(i) { return i.multiply(0.001); })
+  .mean();
+
+Map.addLayer(no2Mean, {min: 0, max: 150,
+  palette: ['#000004', '#721f81', '#f1605d', '#fcfdbf']}, 'NO2 2024 (µmol/m²)');</code></pre>
+  </details>
+
+  <div class="summary">
+    <h4>Ringkasan: polusi udara</h4>
+    <ul>
+      <li>Satelit mengukur kolom atmosfer (mol/m²), bukan konsentrasi permukaan (µg/m³).</li>
+      <li>NO₂ paling andal untuk emisi lokal; CO untuk asap kebakaran; SO₂ noisy; CH₄ jarang di tropis.</li>
+      <li>PM2.5 lewat AOD (MAIAC) atau model CAMS; kalibrasi dengan stasiun untuk kesehatan.</li>
+      <li>OFFL, rata-rata panjang, musim yang sama, waspadai perubahan versi algoritma.</li>
+    </ul>
+  </div>
+</section>
+
 <div class="pager" id="pager"></div>
-<footer>Rujukan: Funk et al. (2015) CHIRPS; Huffman et al. GPM IMERG V07 ATBD; Muñoz-Sabater et al. (2021) ERA5-Land; Wan (2014) MODIS LST; kategori intensitas hujan BMKG.</footer>
+<footer>Rujukan: Funk et al. (2015) CHIRPS; Huffman et al. GPM IMERG V07 ATBD; Muñoz-Sabater et al. (2021) ERA5-Land; Wan (2014) MODIS LST; kategori intensitas hujan BMKG; Rujukan: Veefkind et al. (2012) TROPOMI; van Geffen et al. (2022) TROPOMI NO₂ v2; Lyapustin et al. (2018) MAIAC; Copernicus Atmosphere Monitoring Service (CAMS).</footer>
 </main>
 </div>
 <script src="assets/site.js"></script>

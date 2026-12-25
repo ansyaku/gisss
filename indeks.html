@@ -168,7 +168,7 @@ var mod = ee.ImageCollection('MODIS/061/MOD13Q1')
           <li><b>ESA WorldCover</b> <code>ESA/WorldCover/v200</code>: 10 m, tahun 2021, kelas 50 = built-up.</li>
           <li><b>Dynamic World</b> <code>GOOGLE/DYNAMICWORLD/V1</code>: 10 m, per citra sejak 2015, kelas <i>built</i> beserta probabilitasnya.</li>
           <li><b>GHSL</b> <code>JRC/GHSL/P2023A/GHS_BUILT_S</code>: luas bangunan per piksel, 1975–2030 per 5 tahun. Bagus untuk tren urbanisasi.</li>
-          <li><b>Google Open Buildings</b>: poligon bangunan (lihat Bab 5).</li>
+          <li><b>Google Open Buildings</b>: poligon bangunan (lihat Bab 4).</li>
         </ul>
       </div>
       <p style="font-size:.9rem;color:var(--muted)">NDBI tetap berguna sebagai variabel kontinu, misalnya kovariat dalam model suhu permukaan atau indikator intensitas urban.</p>
@@ -209,13 +209,13 @@ var ndbiL = l89.median().normalizedDifference(['SR_B6', 'SR_B5']);</code></pre>
   <h3 id="ndwi-palsu">Sumber "air palsu" dan cara mengatasinya</h3>
   <div class="grid4">
     <div class="card"><h4>Bayangan awan</h4><p>Gelap di semua band, mirip air. Pastikan mask awan juga membuang bayangan (Cloud Score+ / bit 4 QA_PIXEL).</p></div>
-    <div class="card"><h4>Bayangan gunung</h4><p>Lereng terjal yang membelakangi matahari terbaca sebagai air. Buang lereng &gt; 10–15° memakai DEM (Bab 6).</p></div>
+    <div class="card"><h4>Bayangan gunung</h4><p>Lereng terjal yang membelakangi matahari terbaca sebagai air. Buang lereng &gt; 10–15° memakai DEM (Bab 5).</p></div>
     <div class="card"><h4>Sawah tergenang</h4><p>Awal musim tanam, sawah benar-benar berisi air. Kalau yang dicari air permanen, pakai deret waktu atau mask lahan sawah.</p></div>
     <div class="card"><h4>Air keruh</h4><p>Sungai berlumpur memantulkan lebih banyak merah/NIR, sehingga nilainya turun ke sekitar 0. Ambang 0 mungkin terlalu ketat; kalibrasi lokal atau pakai Otsu.</p></div>
   </div>
   <div class="box info"><b>Pembanding & alternatif</b>
     <p><b>JRC Global Surface Water</b> (<code>JRC/GSW1_4/GlobalSurfaceWater</code>) memetakan seberapa sering setiap piksel tergenang selama 1984–2021 (band <code>occurrence</code>, 0–100%). Sangat berguna untuk memisahkan air permanen dari air musiman.</p>
-    <p>Saat banjir atau musim hujan, citra optik hampir selalu tertutup awan. Untuk itu gunakan radar <b>Sentinel-1</b>, dibahas di <a href="bencana.html#banjir">Bab 7</a>.</p>
+    <p>Saat banjir atau musim hujan, citra optik hampir selalu tertutup awan. Untuk itu gunakan radar <b>Sentinel-1</b>, dibahas di <a href="bencana.html#banjir">Bab 6</a>.</p>
   </div>
   <details class="code"><summary>Kode: NDWI, MNDWI, dan pembersihan bayangan topografi <span class="lang">Earth Engine JS</span></summary>
 <pre><code class="js">var img   = s2clean('2024-06-01', '2024-09-30').median().clip(aoi);
@@ -346,7 +346,7 @@ var I={
   ndbi:{a:'swir1',b:'nir',name:'NDBI',note:'Terbangun; tanah terbuka juga positif.'},
   ndwi:{a:'green',b:'nir',name:'NDWI',note:'Air terbuka (McFeeters); di kota lebih baik MNDWI.'},
   mndwi:{a:'green',b:'swir1',name:'MNDWI',note:'Air permukaan; tahan noise bangunan.'},
-  nbr:{a:'nir',b:'swir2',name:'NBR',note:'Bekas terbakar; dipakai sebagai dNBR (sebelum − sesudah), lihat Bab 7.'},
+  nbr:{a:'nir',b:'swir2',name:'NBR',note:'Bekas terbakar; dipakai sebagai dNBR (sebelum − sesudah), lihat Bab 6.'},
   evi:{name:'EVI',note:'Tidak jenuh di hutan rapat; butuh reflektansi 0–1.'}
 };
 function render(){

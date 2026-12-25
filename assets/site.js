@@ -4,15 +4,12 @@
     ['index.html','Beranda'],
     ['dasar.html','1 · Dasar & citra'],
     ['indeks.html','2 · NDVI · NDBI · NDWI'],
-    ['iklim.html','3 · Hujan & suhu'],
-    ['lampu-malam.html','4 · Lampu malam'],
-    ['populasi.html','5 · Populasi'],
-    ['topografi.html','6 · Topografi'],
-    ['bencana.html','7 · Bencana'],
-    ['polusi.html','8 · Polusi udara'],
-    ['transportasi.html','9 · Transportasi'],
-    ['pergerakan.html','10 · Kapal · pesawat · kereta'],
-    ['agregasi.html','11 · Agregasi & checklist']
+    ['iklim.html','3 · Hujan · suhu · polusi'],
+    ['lampu-malam.html','4 · Lampu malam & populasi'],
+    ['topografi.html','5 · Topografi'],
+    ['bencana.html','6 · Bencana'],
+    ['transportasi.html','7 · Transportasi & pergerakan'],
+    ['agregasi.html','8 · Agregasi & checklist']
   ];
   var here = location.pathname.split('/').pop() || 'index.html';
 
@@ -39,7 +36,11 @@
   var toc = document.getElementById('toc');
   if (toc){
     var html = '<div class="t">Di halaman ini</div>';
-    document.querySelectorAll('main section.ch').forEach(function(s){
+    document.querySelectorAll('main section.ch, main .partdiv').forEach(function(s){
+      if (s.classList.contains('partdiv')){
+        html += '<div class="t" style="margin-top:14px">'+s.querySelector('span').textContent+' · '+s.querySelector('h2').textContent+'</div>';
+        return;
+      }
       var h2 = s.querySelector('h2'); if (!h2 || !s.id) return;
       html += '<a href="#'+s.id+'">'+h2.textContent+'</a>';
       s.querySelectorAll('h3[id]').forEach(function(h3){
