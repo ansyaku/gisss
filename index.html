@@ -13,7 +13,7 @@
     --accent:#1f7a55; --accent-soft:#e4f2eb; --warn:#a15c07; --warn-soft:#fdf1df;
     --bad:#b23a3a; --bad-soft:#fbe9e9; --code:#0f1a15; --code-ink:#d9efe3;
     --veg:#2e8b57; --bui:#b5542b; --wat:#2b6cb0; --rain:#3a7ca5; --temp:#c2410c; --ntl:#6b46c1; --img:#4a5568;
-    --dry:#b7791f; --fire:#dd3b1f; --pol:#718096; --trn:#2c7a7b; --topo:#8b5e3c; --popc:#c05621;
+    --dry:#b7791f; --fire:#dd3b1f; --pol:#718096; --trn:#2c7a7b; --topo:#8b5e3c; --popc:#c05621; --mov:#2b6cb0;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#0f1412; --panel:#161d1a; --ink:#e4ebe7; --muted:#9aaba2; --line:#26302b;
@@ -107,6 +107,7 @@
   <a href="#api"><span class="dot" style="background:var(--fire)"></span>Kebakaran</a>
   <a href="#polusi"><span class="dot" style="background:var(--pol)"></span>Polusi udara</a>
   <a href="#transport"><span class="dot" style="background:var(--trn)"></span>Transportasi</a>
+  <a href="#gerak"><span class="dot" style="background:var(--mov)"></span>Kapal, pesawat & kereta</a>
   <div class="grp">Penutup</div>
   <a href="#zonal"><span class="dot" style="background:var(--accent)"></span>Agregasi ke wilayah</a>
   <a href="#jebakan"><span class="dot" style="background:var(--bad)"></span>Jebakan umum</a>
@@ -115,7 +116,7 @@
 
 <main>
 <header class="hero">
-  <h1>Filter & setting yang perlu diperhatikan: NDVI, NDBI, NDWI, citra, curah hujan, temperatur, lampu malam, populasi, topografi, kekeringan, banjir, kebakaran, polusi, dan transportasi</h1>
+  <h1>Filter & setting yang perlu diperhatikan: NDVI, NDBI, NDWI, citra, curah hujan, temperatur, lampu malam, populasi, topografi, kekeringan, banjir, kebakaran, polusi, transportasi, serta pergerakan kapal, pesawat, dan kereta</h1>
   <p>Panduan praktis untuk menarik data dari Google Earth Engine (Sentinel-2, Landsat 8/9, MODIS, CHIRPS, GPM IMERG, ERA5-Land, VIIRS). Fokusnya pada keputusan yang paling sering bikin hasil salah: masking awan, faktor skala, satuan, resolusi, komposit temporal, dan agregasi ke wilayah administrasi. Konteks contoh: Indonesia (tropis, berawan tinggi).</p>
   <div class="chips">
     <span class="chip">Google Earth Engine (JavaScript)</span>
@@ -1067,6 +1068,136 @@ Map.addLayer(no2Mean, {min:0, max:150, palette:[<span class="s">'#000004'</span>
 <span class="c">//                .geometry().length().divide(1000));</span>
 <span class="c">// });</span></code></pre></div>
       <div class="note">Untuk analisis jaringan jalan skala nasional, Python (<code>osmnx</code>, <code>geopandas</code>) atau PostGIS biasanya lebih cepat daripada Earth Engine.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KAPAL, PESAWAT, KERETA ============ -->
+<section id="gerak">
+  <h2><span class="dot" style="background:var(--mov)"></span>Pergerakan kapal, pesawat & kereta</h2>
+  <p class="lead">Data pergerakan tidak berasal dari citra satelit optik. Sumbernya sinyal transponder yang dipancarkan kendaraan: <b>AIS</b> untuk kapal dan <b>ADS-B</b> untuk pesawat. Sinyal ini ditangkap receiver darat atau satelit, lalu disediakan lewat API. Untuk kereta di Indonesia, data posisi belum dibuka.</p>
+
+  <h3>🚢 Kapal (AIS / VMS)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Sumber</th><th>Historis</th><th>Biaya / akses</th><th>Isi</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>Global Fishing Watch API</b> (v3)</td><td>2012→</td><td>Gratis non-komersial, daftar token di globalfishingwatch.org/our-apis</td><td>Identitas kapal, <i>events</i> (kunjungan pelabuhan, pertemuan antarkapal, loitering, AIS dimatikan/gap, aktivitas menangkap ikan), grid aktivitas/kehadiran kapal (4Wings), deteksi kapal dari Sentinel-1 SAR</td><td><b>Paling cocok untuk Indonesia</b>: data VMS KKP ikut dibuka di GFW. Paket Python: <code>gfw-api-python-client</code>.</td></tr>
+      <tr><td><b>IMF PortWatch</b></td><td>2019→ harian</td><td>Gratis (ArcGIS REST / CSV)</td><td>Jumlah kapal singgah per pelabuhan dan perkiraan volume impor/ekspor (ton), per jenis kapal; chokepoint (Selat Malaka, Lombok, Sunda)</td><td>Sudah diolah dari AIS (UN Global Platform), siap dipakai untuk analisis ekonomi. Termasuk pelabuhan Indonesia.</td></tr>
+      <tr><td><b>aisstream.io</b></td><td>Tidak ada (live websocket)</td><td>Gratis, API key</td><td>Pesan posisi AIS global <i>real-time</i></td><td>Rekam sendiri ke database untuk membangun historis mulai sekarang.</td></tr>
+      <tr><td><b>UN Global Platform AIS</b></td><td>2015→</td><td>Lewat kerja sama institusi (BPS adalah anggota)</td><td>AIS global lengkap (satelit + terestrial)</td><td>Jalur kolaborasi riset/statistik resmi.</td></tr>
+      <tr><td><b>Global Ship Density</b> (World Bank/IMF)</td><td>2015–2021</td><td>Gratis, unduh raster</td><td>Kepadatan lintasan kapal per jenis</td><td>Statis, bagus untuk peta jalur pelayaran.</td></tr>
+      <tr><td><b>Sentinel-1 SAR</b> (Earth Engine)</td><td>2014→</td><td>Gratis</td><td>Kapal terlihat sebagai titik terang di laut</td><td>Menangkap “kapal gelap” tanpa AIS; GFW sudah menyediakan deteksinya.</td></tr>
+      <tr><td>MarineTraffic/Kpler, Spire Maritime, VesselFinder</td><td>Lengkap</td><td><b>Berbayar</b></td><td>Lintasan detail, ETA, data kapal</td><td>Kalau butuh lintasan kapal kargo/tanker secara lengkap.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>✈️ Pesawat (ADS-B)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Sumber</th><th>Historis</th><th>Biaya / akses</th><th>Isi</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>OpenSky Network</b></td><td>REST: penerbangan per bandara/pesawat (data hari sebelumnya ke belakang). Arsip penuh via Trino.</td><td>Gratis, akun + OAuth2 client credentials. Arsip penuh perlu pengajuan akses riset (akademik/pemerintah, non-komersial).</td><td><code>/flights/departure</code>, <code>/flights/arrival</code>, <code>/flights/aircraft</code>, <code>/tracks</code>, <code>/states/all</code></td><td>Kode bandara ICAO: WIII (Soekarno-Hatta), WARR (Juanda), WADD (Ngurah Rai), WAAA (Makassar). Interval per query maksimal beberapa hari.</td></tr>
+      <tr><td><b>adsb.lol</b></td><td>Dump harian di GitHub (<code>adsblol/globe_history_*</code>)</td><td>Gratis, lisensi ODbL</td><td>API live (<code>api.adsb.lol/v2/...</code>) + arsip lintasan</td><td>Arsip besar (puluhan GB/hari): filter bounding box Indonesia saat memproses.</td></tr>
+      <tr><td><b>ADS-B Exchange</b></td><td>Sampel gratis (hari pertama tiap bulan), selebihnya berbayar</td><td>Sebagian berbayar</td><td>Data tanpa filter</td><td></td></tr>
+      <tr><td><b>airplanes.live</b></td><td>Tidak ada (live)</td><td>Gratis, non-komersial</td><td>Posisi pesawat</td><td>Rate limit ketat.</td></tr>
+      <tr><td>FlightAware AeroAPI, Flightradar24 API</td><td>2011→ / 2016→</td><td><b>Berbayar</b></td><td>Rute, jadwal, delay, lintasan rapi</td><td>Paling lengkap untuk analisis rute & keterlambatan.</td></tr>
+      <tr><td><b>BPS / Kemenhub</b></td><td>Bulanan</td><td>Gratis</td><td>Penumpang, barang, jumlah penerbangan per bandara</td><td>Bukan lintasan, tapi resmi; dipakai untuk validasi.</td></tr>
+      <tr><td>OurAirports</td><td>—</td><td>Gratis (CSV)</td><td>Lokasi & kode bandara</td><td>Untuk join dengan data penerbangan.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>🚆 Kereta (KRL & kereta antarkota Jawa)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Kebutuhan</th><th>Sumber</th><th>Status</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>Posisi KRL real-time</b></td><td>Aplikasi C-Access (KAI Commuter)</td><td><span class="tag w">tidak ada API publik</span></td><td>Aplikasi menampilkan jadwal dan posisi kereta, tapi tidak ada API resmi atau GTFS-Realtime yang dibuka.</td></tr>
+      <tr><td><b>Jadwal KRL (Jabodetabek, Yogya–Solo)</b></td><td><code>comuline/api</code> (GitHub, open source)</td><td><span class="tag">ada, tidak resmi</span></td><td>Mengambil jadwal dari situs resmi KAI tiap hari (cron 00:00). Jadwal, bukan posisi aktual.</td></tr>
+      <tr><td><b>Posisi kereta antarkota Jawa</b> (KAI)</td><td>Aplikasi Access by KAI</td><td><span class="tag w">tidak ada API publik</span></td><td>Tidak ada API posisi resmi, GTFS, maupun arsip historis yang terbuka.</td></tr>
+      <tr><td><b>Jadwal antarkota</b></td><td>GAPEKA (Grafik Perjalanan Kereta Api, DJKA/KAI), situs/aplikasi KAI</td><td><span class="tag">ada (dokumen/aplikasi)</span></td><td>Bisa disusun manual jadi tabel jadwal, lalu posisi <b>diestimasi</b> dengan interpolasi antarstasiun.</td></tr>
+      <tr><td><b>Jaringan rel & stasiun</b></td><td>OpenStreetMap (<code>railway=rail</code>, <code>railway=station</code>), peta BIG</td><td><span class="tag">ada</span></td><td>Geometri jalur untuk interpolasi posisi dan analisis aksesibilitas.</td></tr>
+      <tr><td><b>Penumpang & barang</b></td><td>BPS (statistik transportasi bulanan per wilayah: Jabodetabek, Jawa non-Jabodetabek, Sumatra), KAI laporan tahunan</td><td><span class="tag">ada</span></td><td>Data agregat resmi, cocok untuk analisis ekonomi.</td></tr>
+      <tr><td><b>Pembanding: bus Jakarta</b></td><td>Transjakarta GTFS (<code>gtfs.transjakarta.co.id/files/file_gtfs.zip</code>)</td><td><span class="tag">ada, resmi</span></td><td>GTFS statis resmi (rute, halte, jadwal); terdaftar di Mobility Database & Transitland.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>Untuk kereta:</b> karena data posisi tidak dibuka, pendekatan yang realistis adalah (1) membangun GTFS sendiri dari jadwal (comuline untuk KRL, GAPEKA/KAI untuk antarkota) + geometri rel OSM, lalu (2) mengestimasi posisi dari jadwal. Data posisi aktual hanya bisa didapat lewat kerja sama resmi dengan KAI / KAI Commuter. Endpoint internal aplikasi sebaiknya tidak di-scrape: tidak terdokumentasi, bisa berubah sewaktu-waktu, dan berisiko melanggar ketentuan layanan.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Kapal kecil tidak terlihat:</b> AIS wajib untuk kapal SOLAS (≥ 300 GT internasional) dan kapal tertentu di dalam negeri; kapal nelayan kecil dan kapal rakyat sering tanpa AIS. Isi celah dengan VMS (via GFW) dan deteksi Sentinel-1.</li>
+        <li><b>Cakupan receiver:</b> AIS terestrial dan ADS-B bergantung pada receiver darat. Jawa–Bali–Sumatra cukup baik, Papua–Maluku–laut lepas tipis. Hilangnya titik ≠ tidak ada kapal/pesawat.</li>
+        <li><b>Data agregat lebih andal:</b> untuk ekonomi, pakai kapal singgah per pelabuhan (PortWatch), jam kehadiran kapal per grid (GFW 4Wings), atau penerbangan per bandara/rute (OpenSky) daripada lintasan mentah.</li>
+        <li><b>Pembersihan AIS:</b> buang MMSI tidak valid (bukan 9 digit), lompatan posisi tidak masuk akal (kecepatan &gt; 50 knot), duplikat; kapal sering salah isi tipe/tujuan.</li>
+        <li><b>Definisi penerbangan:</b> OpenSky menentukan bandara asal/tujuan dari lintasan; bisa kosong bila cakupan buruk. Validasi total bulanan dengan data BPS per bandara.</li>
+        <li><b>Zona waktu:</b> semua API memakai UTC (Unix timestamp). Konversi ke WIB/WITA/WIT untuk analisis harian.</li>
+        <li><b>Lisensi:</b> GFW, OpenSky, adsb.lol untuk non-komersial / atribusi; cantumkan sitasi sesuai ketentuan masing-masing.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode Python</h3>
+      <div class="codebox"><pre><code><span class="c"># pip install requests pandas websockets</span>
+<span class="k">import</span> os, time, json, requests, pandas <span class="k">as</span> pd
+
+<span class="c"># ── 1) Global Fishing Watch: cari kapal & kunjungan pelabuhan ──</span>
+GFW = <span class="s">"https://gateway.api.globalfishingwatch.org/v3"</span>
+H = {<span class="s">"Authorization"</span>: <span class="s">f"Bearer {os.environ['GFW_TOKEN']}"</span>}
+
+v = requests.get(<span class="s">f"{GFW}/vessels/search"</span>, headers=H, params={
+    <span class="s">"query"</span>: <span class="s">"KM KELUD"</span>,
+    <span class="s">"datasets[0]"</span>: <span class="s">"public-global-vessel-identity:latest"</span>,
+}).json()
+vessel_id = v[<span class="s">"entries"</span>][0][<span class="s">"selfReportedInfo"</span>][0][<span class="s">"id"</span>]
+
+ev = requests.get(<span class="s">f"{GFW}/events"</span>, headers=H, params={
+    <span class="s">"datasets[0]"</span>: <span class="s">"public-global-port-visits-events:latest"</span>,
+    <span class="s">"vessels[0]"</span>: vessel_id,
+    <span class="s">"start-date"</span>: <span class="s">"2024-01-01"</span>, <span class="s">"end-date"</span>: <span class="s">"2024-12-31"</span>,
+    <span class="s">"limit"</span>: 100, <span class="s">"offset"</span>: 0,
+}).json()
+port_visits = pd.json_normalize(ev[<span class="s">"entries"</span>])
+
+<span class="c"># ── 2) IMF PortWatch: kapal singgah harian pelabuhan Indonesia ──</span>
+<span class="c"># salin URL FeatureServer "Daily Port Activity" dari halaman Data PortWatch</span>
+PW = <span class="s">"https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Ports_Data/FeatureServer/0/query"</span>
+rows, off = [], 0
+<span class="k">while</span> <span class="k">True</span>:
+    r = requests.get(PW, params={<span class="s">"where"</span>: <span class="s">"ISO3='IDN'"</span>, <span class="s">"outFields"</span>: <span class="s">"*"</span>,
+        <span class="s">"f"</span>: <span class="s">"json"</span>, <span class="s">"resultOffset"</span>: off, <span class="s">"resultRecordCount"</span>: 2000}).json()
+    feats = r.get(<span class="s">"features"</span>, [])
+    rows += [f[<span class="s">"attributes"</span>] <span class="k">for</span> f <span class="k">in</span> feats]
+    <span class="k">if not</span> r.get(<span class="s">"exceededTransferLimit"</span>): <span class="k">break</span>
+    off += len(feats)
+ports = pd.DataFrame(rows)       <span class="c"># portname, date, portcalls, import, export, ...</span>
+
+<span class="c"># ── 3) OpenSky: keberangkatan dari Soekarno-Hatta ──</span>
+tok = requests.post(
+    <span class="s">"https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"</span>,
+    data={<span class="s">"grant_type"</span>: <span class="s">"client_credentials"</span>,
+          <span class="s">"client_id"</span>: os.environ[<span class="s">"OSKY_ID"</span>],
+          <span class="s">"client_secret"</span>: os.environ[<span class="s">"OSKY_SECRET"</span>]}).json()[<span class="s">"access_token"</span>]
+begin = int(pd.Timestamp(<span class="s">"2024-12-01"</span>, tz=<span class="s">"UTC"</span>).timestamp())
+end   = begin + 2*86400                       <span class="c"># interval pendek per query, loop untuk periode panjang</span>
+dep = requests.get(<span class="s">"https://opensky-network.org/api/flights/departure"</span>,
+    headers={<span class="s">"Authorization"</span>: <span class="s">f"Bearer {tok}"</span>},
+    params={<span class="s">"airport"</span>: <span class="s">"WIII"</span>, <span class="s">"begin"</span>: begin, <span class="s">"end"</span>: end}).json()
+flights = pd.DataFrame(dep)   <span class="c"># icao24, callsign, estDepartureAirport, estArrivalAirport, firstSeen, lastSeen</span>
+rute = flights.groupby(<span class="s">"estArrivalAirport"</span>).size().sort_values(ascending=<span class="k">False</span>)
+
+<span class="c"># ── 4) adsb.lol: pesawat dalam radius 100 nm dari Jakarta (live) ──</span>
+live = requests.get(<span class="s">"https://api.adsb.lol/v2/lat/-6.2/lon/106.8/dist/100"</span>).json()[<span class="s">"ac"</span>]
+
+<span class="c"># ── 5) aisstream.io: rekam AIS live perairan Indonesia ke file ──</span>
+<span class="k">import</span> asyncio, websockets
+<span class="k">async def</span> rekam():
+    <span class="k">async with</span> websockets.connect(<span class="s">"wss://stream.aisstream.io/v0/stream"</span>) <span class="k">as</span> ws:
+        <span class="k">await</span> ws.send(json.dumps({<span class="s">"APIKey"</span>: os.environ[<span class="s">"AIS_KEY"</span>],
+            <span class="s">"BoundingBoxes"</span>: [[[-11.5, 94.5], [6.5, 141.5]]],   <span class="c"># [lat, lon] Indonesia</span>
+            <span class="s">"FilterMessageTypes"</span>: [<span class="s">"PositionReport"</span>]}))
+        <span class="k">with</span> open(<span class="s">"ais_idn.jsonl"</span>, <span class="s">"a"</span>) <span class="k">as</span> f:
+            <span class="k">async for</span> msg <span class="k">in</span> ws:
+                f.write(msg.decode() <span class="k">if</span> isinstance(msg, bytes) <span class="k">else</span> msg); f.write(<span class="s">"\n"</span>)
+<span class="c"># asyncio.run(rekam())</span></code></pre></div>
+      <div class="warn">Nama dataset GFW (<code>...:latest</code>), URL FeatureServer PortWatch, dan batas interval OpenSky bisa berubah. Cek dokumentasi resmi masing-masing sebelum menjalankan skrip ini. Simpan token di variabel lingkungan, jangan ditulis di kode.</div>
     </div>
   </div>
 </section>
