@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panduan Filter & Setting Data GIS — NDVI, NDBI, NDWI, Hujan, Suhu, Lampu Malam</title>
+<title>Panduan Filter & Setting Data GIS — Indeks Spektral, Iklim, Lampu Malam, Populasi, Topografi, Bencana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -13,6 +13,7 @@
     --accent:#1f7a55; --accent-soft:#e4f2eb; --warn:#a15c07; --warn-soft:#fdf1df;
     --bad:#b23a3a; --bad-soft:#fbe9e9; --code:#0f1a15; --code-ink:#d9efe3;
     --veg:#2e8b57; --bui:#b5542b; --wat:#2b6cb0; --rain:#3a7ca5; --temp:#c2410c; --ntl:#6b46c1; --img:#4a5568;
+    --dry:#b7791f; --fire:#dd3b1f; --pol:#718096; --trn:#2c7a7b; --topo:#8b5e3c; --popc:#c05621;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#0f1412; --panel:#161d1a; --ink:#e4ebe7; --muted:#9aaba2; --line:#26302b;
@@ -98,6 +99,14 @@
   <a href="#hujan"><span class="dot" style="background:var(--rain)"></span>Curah hujan</a>
   <a href="#suhu"><span class="dot" style="background:var(--temp)"></span>Temperatur</a>
   <a href="#ntl"><span class="dot" style="background:var(--ntl)"></span>Lampu malam (VIIRS)</a>
+  <a href="#pop"><span class="dot" style="background:var(--popc)"></span>Populasi penduduk</a>
+  <div class="grp">Bencana & lingkungan</div>
+  <a href="#topo"><span class="dot" style="background:var(--topo)"></span>Topografi & lereng</a>
+  <a href="#kering"><span class="dot" style="background:var(--dry)"></span>Kekeringan</a>
+  <a href="#banjir"><span class="dot" style="background:var(--wat)"></span>Banjir</a>
+  <a href="#api"><span class="dot" style="background:var(--fire)"></span>Kebakaran</a>
+  <a href="#polusi"><span class="dot" style="background:var(--pol)"></span>Polusi udara</a>
+  <a href="#transport"><span class="dot" style="background:var(--trn)"></span>Transportasi</a>
   <div class="grp">Penutup</div>
   <a href="#zonal"><span class="dot" style="background:var(--accent)"></span>Agregasi ke wilayah</a>
   <a href="#jebakan"><span class="dot" style="background:var(--bad)"></span>Jebakan umum</a>
@@ -106,7 +115,7 @@
 
 <main>
 <header class="hero">
-  <h1>Filter & setting yang perlu diperhatikan: NDVI, NDBI, NDWI, citra, curah hujan, temperatur, dan lampu malam</h1>
+  <h1>Filter & setting yang perlu diperhatikan: NDVI, NDBI, NDWI, citra, curah hujan, temperatur, lampu malam, populasi, topografi, kekeringan, banjir, kebakaran, polusi, dan transportasi</h1>
   <p>Panduan praktis untuk menarik data dari Google Earth Engine (Sentinel-2, Landsat 8/9, MODIS, CHIRPS, GPM IMERG, ERA5-Land, VIIRS). Fokusnya pada keputusan yang paling sering bikin hasil salah: masking awan, faktor skala, satuan, resolusi, komposit temporal, dan agregasi ke wilayah administrasi. Konteks contoh: Indonesia (tropis, berawan tinggi).</p>
   <div class="chips">
     <span class="chip">Google Earth Engine (JavaScript)</span>
@@ -565,6 +574,503 @@ Map.addLayer(ndviS2, {min:0, max:0.8, palette:[<span class="s">'#d9c9a3'</span>,
   <div class="warn"><b>Cek katalog:</b> faktor skala dan nilai flag Black Marble (<code>VNP46A2</code>) dan ketersediaan <code>ANNUAL_V22</code> bisa berubah antarversi. Selalu buka halaman dataset di katalog Earth Engine sebelum final.</div>
 </section>
 
+<!-- ============ POPULASI ============ -->
+<section id="pop">
+  <h2><span class="dot" style="background:var(--popc)"></span>Populasi penduduk</h2>
+  <p class="lead">Populasi grid bukan hasil observasi satelit langsung. Grid ini adalah hasil model yang membagi angka sensus ke dalam piksel memakai kovariat (bangunan, lampu malam, jalan, tutupan lahan). Hasilnya sangat bergantung pada model, jadi pilih dataset sesuai tujuan dan cocokkan totalnya dengan angka BPS.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Dataset</th><th>ID / sumber</th><th>Resolusi</th><th>Tahun</th><th>Kapan dipakai</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>WorldPop</b> (unconstrained)</td><td><code>WorldPop/GP/100m/pop</code> (filter <code>country = 'IDN'</code>, <code>year</code>)</td><td>100 m</td><td>2000–2020 tahunan</td><td>Deret waktu tahunan, analisis paparan</td><td>Penduduk “disebar” juga ke hutan/kebun dengan nilai kecil.</td></tr>
+      <tr><td><b>WorldPop umur & jenis kelamin</b></td><td><code>WorldPop/GP/100m/pop_age_sex</code></td><td>100 m</td><td>2000–2020</td><td>Balita, lansia, usia produktif</td><td>Band <code>M_0</code>, <code>F_0</code>, <code>M_1</code>… (kelompok 0, 1–4, 5–9, …, 80+).</td></tr>
+      <tr><td><b>WorldPop constrained</b></td><td>worldpop.org (unduh GeoTIFF), unggah sebagai asset</td><td>100 m</td><td>2020</td><td><b>Disarankan untuk peta permukiman</b></td><td>Penduduk hanya di piksel yang ada bangunannya.</td></tr>
+      <tr><td><b>GHSL GHS-POP</b></td><td><code>JRC/GHSL/P2023A/GHS_POP</code> (band <code>population_count</code>)</td><td>100 m</td><td>1975–2030 per 5 tahun</td><td>Tren jangka panjang, urbanisasi</td><td>Pasangkan dengan <code>GHS_SMOD</code> (derajat urbanisasi: kota/semi-urban/perdesaan).</td></tr>
+      <tr><td><b>GPW v4.11</b></td><td><code>CIESIN/GPWv411/GPW_UNWPP-Adjusted_Population_Count</code></td><td>~1 km</td><td>2000–2020 per 5 tahun</td><td>Analisis global/kasar</td><td>Disagregasi sederhana dari unit sensus.</td></tr>
+      <tr><td><b>LandScan Global</b></td><td>katalog komunitas <code>projects/sat-io/open-datasets/ORNL/LANDSCAN_GLOBAL</code></td><td>~1 km</td><td>2000→ tahunan</td><td>Populasi “ambient” (rata-rata 24 jam)</td><td>Termasuk komuter/pekerja; cocok untuk paparan bencana siang hari.</td></tr>
+      <tr><td><b>Meta HRSL</b></td><td>Humanitarian Data Exchange / katalog komunitas</td><td>30 m</td><td>~2020</td><td>Permukiman sangat detail</td><td>Berbasis deteksi bangunan; ada layer anak, lansia, perempuan usia subur.</td></tr>
+      <tr><td><b>Bangunan (kovariat)</b></td><td><code>GOOGLE/Research/open-buildings/v3/polygons</code>, <code>GOOGLE/Research/open-buildings-temporal/v1</code></td><td>poligon / 4 m</td><td>v3 ~2023; temporal 2016–2023</td><td>Dasimetrik sendiri, jumlah & tinggi bangunan</td><td>Filter <code>confidence ≥ 0.75</code>; versi temporal punya <code>building_fractional_count</code> dan <code>building_height</code>.</td></tr>
+      <tr><td><b>BPS</b> (resmi)</td><td>Sensus Penduduk 2020, proyeksi penduduk, Kabupaten/Kota Dalam Angka; Dukcapil</td><td>desa/kec/kab</td><td>tahunan</td><td>Angka resmi untuk laporan</td><td>Dipakai untuk mengkalibrasi total grid.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Populasi adalah jumlah (count), bukan rata-rata.</b> Agregasi ke wilayah pakai <code>ee.Reducer.sum()</code>. Jangan pakai <code>mean</code>, dan jangan resample bilinear — total penduduk akan berubah.</li>
+        <li><b>Reduce di skala asli</b> (100 m untuk WorldPop/GHSL, ~927 m untuk GPW). Kalau <code>scale</code> lebih besar, GEE mengambil sampel piksel (bukan menjumlahkan) → total salah.</li>
+        <li><b>Kalibrasi ke BPS:</b> kalikan grid per kabupaten dengan faktor <code>pop_BPS / pop_grid</code> agar total sama dengan angka resmi, sambil mempertahankan pola sebaran di dalam kabupaten.</li>
+        <li><b>Antar-dataset berbeda jauh</b> di Indonesia (terutama Papua, Kalimantan, wilayah pesisir). Laporkan dataset yang dipakai; uji sensitivitas dengan satu dataset lain.</li>
+        <li><b>Unconstrained vs constrained:</b> untuk paparan banjir/longsor di lokasi spesifik, versi unconstrained bisa menaruh penduduk di lereng hutan yang kosong. Gunakan versi constrained atau mask dengan bangunan.</li>
+        <li><b>Tahun:</b> WorldPop GEE berhenti di 2020; GHSL 2025/2030 adalah proyeksi. Untuk tahun terbaru, skala dengan proyeksi BPS.</li>
+        <li><b>Kepadatan:</b> jiwa/km² = jumlah penduduk ÷ luas <b>daratan</b> (buang laut/badan air besar). Untuk kepadatan permukiman, bagi dengan luas terbangun.</li>
+        <li><b>Paparan (exposure):</b> sum penduduk di dalam mask bahaya (banjir, lereng &gt; 40%, radius 5 km dari hotspot, NO₂ tinggi). Proyeksikan mask ke grid populasi dulu agar piksel tidak dihitung dua kali.</li>
+        <li><b>Siang vs malam:</b> WorldPop/GHSL = penduduk tempat tinggal (malam). Untuk aktivitas siang hari pakai LandScan.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// WorldPop 2020 Indonesia</span>
+<span class="k">var</span> wp = ee.ImageCollection(<span class="s">'WorldPop/GP/100m/pop'</span>)
+  .filter(ee.Filter.eq(<span class="s">'country'</span>, <span class="s">'IDN'</span>))
+  .filter(ee.Filter.eq(<span class="s">'year'</span>, 2020))
+  .first().select(<span class="s">'population'</span>);
+<span class="k">var</span> wpScale = wp.projection().nominalScale();     <span class="c">// ~92.77 m</span>
+
+<span class="c">// Total penduduk per kabupaten (SUM di skala asli)</span>
+<span class="k">var</span> popKab = wp.reduceRegions({collection: kab,
+  reducer: ee.Reducer.sum().setOutputs([<span class="s">'pop_grid'</span>]),
+  scale: wpScale, tileScale: 4});
+
+<span class="c">// Kepadatan per km² luas daratan</span>
+<span class="k">var</span> land = ee.Image(<span class="s">'JRC/GSW1_4/GlobalSurfaceWater'</span>).select(<span class="s">'occurrence'</span>)
+  .unmask(0).lt(50);                             <span class="c">// bukan badan air permanen</span>
+<span class="k">var</span> landKm2 = ee.Image.pixelArea().divide(1e6).updateMask(land);
+popKab = popKab.map(<span class="k">function</span>(f){
+  <span class="k">var</span> a = landKm2.reduceRegion({reducer: ee.Reducer.sum(),
+    geometry: f.geometry(), scale: 100, maxPixels: 1e10}).get(<span class="s">'area'</span>);
+  <span class="k">return</span> f.set(<span class="s">'land_km2'</span>, a)
+          .set(<span class="s">'density'</span>, ee.Number(f.get(<span class="s">'pop_grid'</span>)).divide(a));
+});
+
+<span class="c">// Kalibrasi ke angka BPS (tabel BPS diunggah sebagai asset, kunci kode wilayah)</span>
+<span class="c">// faktor = pop_BPS / pop_grid → popAdj = wp × faktor (per kabupaten)</span>
+<span class="c">// var faktorImg = popKabJoin.reduceToImage(['faktor'], ee.Reducer.first());</span>
+<span class="c">// var popAdj = wp.multiply(faktorImg);</span>
+
+<span class="c">// Kelompok rentan: balita (0–4) dan lansia (65+)</span>
+<span class="k">var</span> as = ee.ImageCollection(<span class="s">'WorldPop/GP/100m/pop_age_sex'</span>)
+  .filter(ee.Filter.eq(<span class="s">'country'</span>, <span class="s">'IDN'</span>))
+  .filter(ee.Filter.eq(<span class="s">'year'</span>, 2020)).first();
+<span class="k">var</span> balita = as.select([<span class="s">'M_0'</span>,<span class="s">'F_0'</span>,<span class="s">'M_1'</span>,<span class="s">'F_1'</span>]).reduce(ee.Reducer.sum());
+<span class="k">var</span> lansia = as.select([<span class="s">'M_65'</span>,<span class="s">'F_65'</span>,<span class="s">'M_70'</span>,<span class="s">'F_70'</span>,
+                        <span class="s">'M_75'</span>,<span class="s">'F_75'</span>,<span class="s">'M_80'</span>,<span class="s">'F_80'</span>]).reduce(ee.Reducer.sum());
+
+<span class="c">// GHSL: tren 2000 → 2020 dan derajat urbanisasi</span>
+<span class="k">var</span> ghs = ee.ImageCollection(<span class="s">'JRC/GHSL/P2023A/GHS_POP'</span>);
+<span class="k">var</span> pop2000 = ghs.filter(ee.Filter.eq(<span class="s">'system:index'</span>, <span class="s">'2000'</span>)).first();
+<span class="k">var</span> pop2020 = ghs.filter(ee.Filter.eq(<span class="s">'system:index'</span>, <span class="s">'2020'</span>)).first();
+<span class="k">var</span> smod = ee.ImageCollection(<span class="s">'JRC/GHSL/P2023A/GHS_SMOD'</span>)
+  .filter(ee.Filter.eq(<span class="s">'system:index'</span>, <span class="s">'2020'</span>)).first();  <span class="c">// ≥ 30 = urban cluster/kota</span>
+
+<span class="c">// Paparan: penduduk di lereng sangat curam (kelas V, dari bagian Topografi)</span>
+<span class="k">var</span> steep = kelas.eq(5).reproject(wp.projection());   <span class="c">// samakan grid</span>
+<span class="k">var</span> popSteep = wp.updateMask(steep).reduceRegion({reducer: ee.Reducer.sum(),
+  geometry: aoi, scale: wpScale, maxPixels: 1e13});</code></pre></div>
+      <div class="warn">Pastikan <code>system:index</code> GHSL dan nama band umur WorldPop sesuai katalog terbaru; cek dengan <code>print(ghs.aggregate_array('system:index'))</code> dan <code>print(as.bandNames())</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TOPOGRAFI ============ -->
+<section id="topo">
+  <h2><span class="dot" style="background:var(--topo)"></span>Topografi: ketinggian, kemiringan lereng, dan turunannya</h2>
+  <p class="lead">Semua turunan topografi (lereng, aspek, hillshade, HAND, TWI) berasal dari DEM. Pilihan DEM dan proyeksinya menentukan hasil. Kesalahan paling sering: menghitung lereng dari <i>mosaic</i> yang kehilangan proyeksi aslinya.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>DEM</th><th>ID / sumber</th><th>Resolusi</th><th>Jenis</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>DEMNAS (BIG)</b></td><td>unduh dari tanahair.indonesia.go.id, unggah sebagai asset</td><td>0.27″ (~8 m)</td><td>campuran IFSAR/TerraSAR-X/ALOS + titik kontrol</td><td><b>Paling detail untuk Indonesia.</b> Sebagian masih DSM di area hutan/kota; cek tepi antar-tile.</td></tr>
+      <tr><td><b>Copernicus GLO-30</b></td><td><code>COPERNICUS/DEM/GLO30</code> (ImageCollection, band <code>DEM</code>)</td><td>30 m</td><td>DSM (2011–2015)</td><td>DEM global 30 m terbaik umumnya; datum EGM2008.</td></tr>
+      <tr><td><b>NASADEM</b></td><td><code>NASA/NASADEM_HGT/001</code> (band <code>elevation</code>)</td><td>30 m</td><td>DSM (2000)</td><td>SRTM yang diproses ulang; void lebih sedikit dari SRTM v3.</td></tr>
+      <tr><td><b>SRTM v3</b></td><td><code>USGS/SRTMGL1_003</code></td><td>30 m</td><td>DSM (Feb 2000)</td><td>Paling sering dipakai; image tunggal (proyeksi aman). Datum EGM96.</td></tr>
+      <tr><td><b>ALOS AW3D30</b></td><td><code>JAXA/ALOS/AW3D30/V3_2</code> (ImageCollection, band <code>DSM</code>)</td><td>30 m</td><td>DSM optik (2006–2011)</td><td>Bagus di pegunungan; void di area awan persisten.</td></tr>
+      <tr><td><b>FABDEM</b></td><td>katalog komunitas <code>projects/sat-io/open-datasets/FABDEM</code></td><td>30 m</td><td><b>DTM</b> (hutan &amp; bangunan dihapus)</td><td>Turunan Copernicus; lebih baik untuk banjir &amp; hidrologi. Lisensi non-komersial.</td></tr>
+      <tr><td><b>MERIT DEM / Hydro</b></td><td><code>MERIT/DEM/v1_0_3</code>, <code>MERIT/Hydro/v1_0_1</code></td><td>90 m</td><td>DTM terkoreksi</td><td>Hydro menyediakan arah aliran, akumulasi, lebar sungai, dan HAND (<code>hnd</code>).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Klasifikasi kemiringan lereng (umum dipakai di Indonesia)</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Kelas</th><th>Lereng (%)</th><th>Lereng (°)</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td>I</td><td>0–8</td><td>0–4.6</td><td>Datar</td></tr>
+          <tr><td>II</td><td>8–15</td><td>4.6–8.5</td><td>Landai</td></tr>
+          <tr><td>III</td><td>15–25</td><td>8.5–14</td><td>Agak curam</td></tr>
+          <tr><td>IV</td><td>25–40</td><td>14–21.8</td><td>Curam</td></tr>
+          <tr><td>V</td><td>&gt; 40</td><td>&gt; 21.8</td><td>Sangat curam (indikasi kawasan lindung)</td></tr>
+        </tbody>
+      </table></div>
+      <p style="color:var(--muted);font-size:.88rem">Mengacu pada SK Mentan No. 837/1980 &amp; 683/1981 (kriteria kawasan hutan); juga dipakai dalam pedoman tata ruang. Konversi: <code>% = tan(°) × 100</code>.</p>
+
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Proyeksi saat menghitung lereng:</b> <code>ee.Terrain.slope()</code> memakai proyeksi gambar input. Untuk koleksi (GLO-30, AW3D30), <code>.mosaic()</code> menghasilkan proyeksi default 1° → lereng salah total. Pasang <code>.setDefaultProjection(proj)</code> dari salah satu tile.</li>
+        <li><b>Satuan lereng:</b> GEE memberi derajat. Banyak pedoman Indonesia memakai persen — konversikan sebelum klasifikasi.</li>
+        <li><b>DSM vs DTM:</b> SRTM, Copernicus, AW3D30 adalah DSM — tinggi kanopi hutan (20–40 m) dan bangunan ikut terhitung. Di tepi hutan/kota muncul “tebing” palsu. Untuk banjir, hidrologi, atau lereng lahan pertanian, pakai DTM (FABDEM, MERIT) atau DEMNAS.</li>
+        <li><b>Resolusi menentukan lereng:</b> lereng dari DEM 90 m lebih landai daripada dari 8 m untuk lokasi yang sama. Jangan bandingkan lereng antar-DEM.</li>
+        <li><b>Noise di area datar:</b> DEM radar punya noise ±2–5 m; di dataran pantai muncul lereng acak. Haluskan (focal mean 3×3) atau abaikan lereng &lt; 2%.</li>
+        <li><b>Datum vertikal:</b> EGM96 (SRTM) vs EGM2008 (Copernicus) berbeda hingga beberapa meter; penting untuk analisis pesisir/kenaikan muka laut. Jangan campur.</li>
+        <li><b>Agregasi ke wilayah:</b> untuk ketinggian pakai mean/median/min/max; untuk lereng laporkan juga <b>% luas per kelas lereng</b> — rata-rata lereng kabupaten kurang informatif.</li>
+        <li><b>Turunan lain:</b> aspek (arah hadap, terkait penyinaran), hillshade (visualisasi), TPI (lembah/punggungan), TWI (indeks kebasahan), HAND (tinggi di atas sungai terdekat, untuk banjir), bentuk lahan (<code>CSP/ERGo/1_0/Global/SRTM_landforms</code>).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// 1) SRTM (image tunggal, proyeksi aman)</span>
+<span class="k">var</span> srtm  = ee.Image(<span class="s">'USGS/SRTMGL1_003'</span>).select(<span class="s">'elevation'</span>);
+<span class="k">var</span> slopeDeg = ee.Terrain.slope(srtm);
+<span class="k">var</span> aspect   = ee.Terrain.aspect(srtm);
+<span class="k">var</span> hillsh   = ee.Terrain.hillshade(srtm);
+
+<span class="c">// 2) Copernicus GLO-30 (koleksi) — WAJIB set proyeksi setelah mosaic</span>
+<span class="k">var</span> glo  = ee.ImageCollection(<span class="s">'COPERNICUS/DEM/GLO30'</span>).filterBounds(aoi).select(<span class="s">'DEM'</span>);
+<span class="k">var</span> proj = glo.first().projection();
+<span class="k">var</span> dem  = glo.mosaic().setDefaultProjection(proj).clip(aoi);
+<span class="k">var</span> slope = ee.Terrain.slope(dem);                        <span class="c">// derajat</span>
+
+<span class="c">// Derajat → persen, lalu kelas lereng I–V</span>
+<span class="k">var</span> slopePct = slope.multiply(Math.PI / 180).tan().multiply(100).rename(<span class="s">'slope_pct'</span>);
+<span class="k">var</span> kelas = ee.Image(1)
+  .where(slopePct.gte(8),  2)
+  .where(slopePct.gte(15), 3)
+  .where(slopePct.gte(25), 4)
+  .where(slopePct.gte(40), 5)
+  .updateMask(slopePct.mask()).rename(<span class="s">'kelas_lereng'</span>);
+
+<span class="c">// % luas per kelas lereng per kabupaten</span>
+<span class="k">var</span> areaKelas = ee.Image.pixelArea().divide(1e6).addBands(kelas)
+  .reduceRegions({
+    collection: kab,
+    reducer: ee.Reducer.sum().group({groupField: 1, groupName: <span class="s">'kelas'</span>}),
+    scale: 30, tileScale: 4
+  });
+
+<span class="c">// Statistik ketinggian per kabupaten</span>
+<span class="k">var</span> elevStats = dem.reduceRegions({collection: kab,
+  reducer: ee.Reducer.mean().combine(ee.Reducer.minMax(), <span class="k">null</span>, <span class="k">true</span>)
+           .combine(ee.Reducer.median(), <span class="k">null</span>, <span class="k">true</span>),
+  scale: 30, tileScale: 4});
+
+<span class="c">// Kelas ketinggian (mis. dataran rendah < 100 m, menengah 100–500, tinggi > 500)</span>
+<span class="k">var</span> elevKelas = ee.Image(1).where(dem.gte(100), 2).where(dem.gte(500), 3).updateMask(dem.mask());
+
+<span class="c">// TPI sederhana: tinggi piksel − rata-rata tetangga radius 300 m</span>
+<span class="k">var</span> tpi = dem.subtract(dem.focalMean(300, <span class="s">'circle'</span>, <span class="s">'meters'</span>)).rename(<span class="s">'TPI'</span>);
+
+<span class="c">// HAND dan akumulasi aliran dari MERIT Hydro (90 m)</span>
+<span class="k">var</span> merit = ee.Image(<span class="s">'MERIT/Hydro/v1_0_1'</span>);
+<span class="k">var</span> hand  = merit.select(<span class="s">'hnd'</span>);       <span class="c">// m di atas drainase terdekat</span>
+<span class="k">var</span> upa   = merit.select(<span class="s">'upa'</span>);       <span class="c">// luas tangkapan hulu (km²)</span>
+
+<span class="c">// Export lereng di UTM agar ukuran piksel benar</span>
+Export.image.toDrive({image: slopePct, description: <span class="s">'slope_pct'</span>, region: aoi,
+  scale: 30, crs: <span class="s">'EPSG:32748'</span>, maxPixels: 1e13});
+
+Map.addLayer(hillsh, {min:0, max:255}, <span class="s">'hillshade'</span>);
+Map.addLayer(kelas, {min:1, max:5, palette:[<span class="s">'#1a9850'</span>,<span class="s">'#a6d96a'</span>,<span class="s">'#fee08b'</span>,<span class="s">'#f46d43'</span>,<span class="s">'#a50026'</span>]}, <span class="s">'Kelas lereng'</span>);</code></pre></div>
+      <div class="note"><b>DEMNAS di GEE:</b> unduh tile per wilayah, gabungkan (mosaic) di QGIS/GDAL, unggah sebagai asset <code>projects/&lt;project&gt;/assets/demnas_&lt;wilayah&gt;</code>. Karena berasal dari satu GeoTIFF, proyeksinya sudah tersimpan dan lereng bisa langsung dihitung.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KEKERINGAN ============ -->
+<section id="kering">
+  <h2><span class="dot" style="background:var(--dry)"></span>Kekeringan</h2>
+  <p class="lead">Kekeringan punya beberapa jenis: <b>meteorologis</b> (hujan kurang), <b>pertanian</b> (tanah & tanaman kekurangan air), dan <b>hidrologis</b> (air sungai/waduk turun). Pilih indikator sesuai jenis yang ingin diukur.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Indikator</th><th>Jenis</th><th>Sumber (ID Earth Engine)</th><th>Rumus / band</th><th>Ambang umum</th></tr></thead>
+    <tbody>
+      <tr><td><b>SPI</b> (Standardized Precipitation Index)</td><td>Meteorologis</td><td>CHIRPS <code>UCSB-CHG/CHIRPS/PENTAD</code> atau DAILY</td><td>Hujan akumulasi 1/3/6/12 bulan → fit distribusi gamma → z-score</td><td>≤ −1 agak kering · ≤ −1.5 sangat kering · ≤ −2 ekstrem</td></tr>
+      <tr><td><b>Anomali hujan (% normal)</b></td><td>Meteorologis</td><td>CHIRPS</td><td>hujan periode ÷ rata-rata klimatologi periode yang sama × 100</td><td>&lt; 85% di bawah normal (sifat hujan BMKG)</td></tr>
+      <tr><td><b>CDD</b> (hari kering beruntun)</td><td>Meteorologis</td><td>CHIRPS DAILY</td><td>jumlah hari berturut-turut &lt; 1 mm</td><td>&gt; 30 hari = panjang (kategori HTH BMKG: 31–60 panjang, &gt; 60 ekstrem)</td></tr>
+      <tr><td><b>VCI</b> (Vegetation Condition Index)</td><td>Pertanian</td><td><code>MODIS/061/MOD13Q1</code></td><td>(NDVI − NDVI<sub>min</sub>) / (NDVI<sub>max</sub> − NDVI<sub>min</sub>) × 100, min/max per periode yang sama, multi-tahun</td><td>&lt; 40 kekeringan (Kogan)</td></tr>
+      <tr><td><b>TCI</b> (Temperature Condition Index)</td><td>Pertanian</td><td><code>MODIS/061/MOD11A2</code></td><td>(LST<sub>max</sub> − LST) / (LST<sub>max</sub> − LST<sub>min</sub>) × 100</td><td>&lt; 40</td></tr>
+      <tr><td><b>VHI</b></td><td>Pertanian</td><td>VCI + TCI</td><td>0.5 × VCI + 0.5 × TCI</td><td>&lt; 40 kering · &lt; 20 ekstrem</td></tr>
+      <tr><td><b>Kelembapan tanah</b></td><td>Pertanian</td><td>SMAP L4 <code>NASA/SMAP/SPL4SMGP/007</code> (9 km, 3-jam) · ERA5-Land <code>volumetric_soil_water_layer_1</code></td><td>m³/m³; pakai anomali, bukan nilai absolut</td><td>persentil &lt; 20 terhadap klimatologi</td></tr>
+      <tr><td><b>PDSI / defisit air</b></td><td>Pertanian/hidrologis</td><td><code>IDAHO_EPSCOR/TERRACLIMATE</code> band <code>pdsi</code> (× 0.01), <code>def</code></td><td>bulanan ~4 km</td><td>PDSI ≤ −2 sedang, ≤ −3 parah</td></tr>
+      <tr><td><b>Luas air waduk/danau</b></td><td>Hidrologis</td><td>MNDWI Sentinel-2 / Sentinel-1, <code>JRC/GSW1_4/MonthlyHistory</code></td><td>luas piksel air per bulan</td><td>dibanding median bulan yang sama</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Baseline panjang:</b> SPI/VCI butuh minimal 20–30 tahun (CHIRPS 1981→ cukup; MODIS 2000→ ±25 tahun). Tulis periode baseline (mis. 1991–2020).</li>
+        <li><b>SPI di GEE:</b> tidak ada fungsi gamma bawaan. Opsi: (a) ekspor seri ke Python (<code>climate-indices</code>, <code>xclim</code>), (b) di GEE pakai <i>standardized anomaly</i> (z-score) sebagai pendekatan — sebut sebagai SPA, bukan SPI.</li>
+        <li><b>Bandingkan periode yang sama:</b> VCI/anomali harus dibandingkan per periode 16-hari/bulan yang sama tiap tahun, bukan terhadap rata-rata setahun.</li>
+        <li><b>Masking tutupan lahan:</b> kekeringan pertanian hanya bermakna di lahan pertanian/vegetasi; mask air, permukiman, awan (VCI rendah karena awan ≠ kering).</li>
+        <li><b>ENSO:</b> tahun El Niño (2015, 2019, 2023) sebagai uji kewajaran; pola kering harus terlihat di Sumatra–Kalimantan–NTT.</li>
+        <li><b>Lag:</b> dampak ke tanaman muncul 1–2 bulan setelah defisit hujan; uji SPI-3 vs VCI dengan lag.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// VCI bulan Agustus 2023 terhadap baseline Agustus 2001–2023</span>
+<span class="k">var</span> ndviCol = ee.ImageCollection(<span class="s">'MODIS/061/MOD13Q1'</span>)
+  .filter(ee.Filter.calendarRange(8, 8, <span class="s">'month'</span>))
+  .map(<span class="k">function</span>(i){
+    <span class="k">return</span> i.select(<span class="s">'NDVI'</span>).multiply(0.0001)
+            .updateMask(i.select(<span class="s">'SummaryQA'</span>).lte(1))
+            .copyProperties(i, [<span class="s">'system:time_start'</span>]);
+  });
+<span class="k">var</span> base = ndviCol.filterDate(<span class="s">'2001-01-01'</span>, <span class="s">'2024-01-01'</span>);
+<span class="k">var</span> nMin = base.min(), nMax = base.max();
+<span class="k">var</span> now  = ndviCol.filterDate(<span class="s">'2023-08-01'</span>, <span class="s">'2023-09-01'</span>).mean();
+<span class="k">var</span> vci  = now.subtract(nMin).divide(nMax.subtract(nMin)).multiply(100).rename(<span class="s">'VCI'</span>);
+
+<span class="c">// Anomali hujan terstandar 3-bulan (Jun–Agu) — pendekatan SPI</span>
+<span class="k">var</span> chirps = ee.ImageCollection(<span class="s">'UCSB-CHG/CHIRPS/DAILY'</span>);
+<span class="k">var</span> jja = ee.ImageCollection(ee.List.sequence(1991, 2020).map(<span class="k">function</span>(y){
+  <span class="k">return</span> chirps.filter(ee.Filter.calendarRange(y, y, <span class="s">'year'</span>))
+               .filter(ee.Filter.calendarRange(6, 8, <span class="s">'month'</span>)).sum();
+}));
+<span class="k">var</span> p2023 = chirps.filterDate(<span class="s">'2023-06-01'</span>, <span class="s">'2023-09-01'</span>).sum();
+<span class="k">var</span> spa = p2023.subtract(jja.mean()).divide(jja.reduce(ee.Reducer.stdDev()));
+<span class="k">var</span> pctNormal = p2023.divide(jja.mean()).multiply(100);</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BANJIR ============ -->
+<section id="banjir">
+  <h2><span class="dot" style="background:var(--wat)"></span>Banjir & genangan</h2>
+  <p class="lead">Saat banjir, langit hampir selalu tertutup awan, jadi citra optik jarang bisa dipakai. Pilihan utama: <b>Sentinel-1 SAR</b> dengan perbandingan sebelum vs sesudah (metode UN-SPIDER Recommended Practice).</p>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Koleksi:</b> <code>COPERNICUS/S1_GRD</code>, mode <code>IW</code>, resolusi 10 m, revisit 6–12 hari (setelah S1B mati Des 2021 → 12 hari sampai S1C aktif 2025).</li>
+        <li><b>Polarisasi:</b> VH lebih sensitif terhadap air di area bervegetasi; VV lebih stabil terhadap angin. Coba keduanya.</li>
+        <li><b>Geometri sama:</b> gambar sebelum & sesudah harus dari <code>orbitProperties_pass</code> (ASCENDING/DESCENDING) dan <code>relativeOrbitNumber_start</code> yang sama, kalau tidak perbedaan sudut pandang terbaca sebagai perubahan.</li>
+        <li><b>Speckle:</b> filter (focal median 30–50 m, atau Refined Lee) sebelum ambang.</li>
+        <li><b>Ambang perubahan:</b> rasio sesudah/sebelum (dalam linear) &gt; 1.25 atau selisih dB &lt; −3 dB; ambang absolut VV &lt; −15 s/d −18 dB untuk air.</li>
+        <li><b>Mask palsu:</b> buang air permanen (JRC <code>seasonality ≥ 10</code> bulan), lereng &gt; 5° (SRTM), area HAND tinggi (<code>MERIT/Hydro/v1_0_1</code> band <code>hnd</code> &gt; 15–20 m), dan sawah tergenang musiman.</li>
+        <li><b>Banjir di kota:</b> SAR melemah di area bangunan (pantulan ganda membuat air tidak terlihat gelap). Hasil SAR di kota cenderung <i>underestimate</i>.</li>
+        <li><b>Paparan:</b> silangkan dengan penduduk (<code>WorldPop/GP/100m/pop</code>, <code>JRC/GHSL/P2023A/GHS_POP</code>), lahan sawah (ESA WorldCover kelas 40), dan jalan.</li>
+        <li><b>Referensi kejadian:</b> Global Flood Database <code>GLOBAL_FLOOD_DB/MODIS_EVENTS/V1</code> (2000–2018), DIBI/InaRISK BNPB untuk daftar kejadian dan kawasan rawan.</li>
+        <li><b>Faktor pemicu:</b> hujan ekstrem dari IMERG (Rx1day, Rx3day) atau CHIRPS untuk analisis hujan–banjir.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode (deteksi perubahan Sentinel-1)</h3>
+      <div class="codebox"><pre><code><span class="k">var</span> s1 = ee.ImageCollection(<span class="s">'COPERNICUS/S1_GRD'</span>)
+  .filterBounds(aoi)
+  .filter(ee.Filter.eq(<span class="s">'instrumentMode'</span>, <span class="s">'IW'</span>))
+  .filter(ee.Filter.listContains(<span class="s">'transmitterReceiverPolarisation'</span>, <span class="s">'VH'</span>))
+  .filter(ee.Filter.eq(<span class="s">'orbitProperties_pass'</span>, <span class="s">'DESCENDING'</span>))
+  .select(<span class="s">'VH'</span>);
+
+<span class="c">// (opsional) kunci ke satu relative orbit</span>
+<span class="c">// .filter(ee.Filter.eq('relativeOrbitNumber_start', 47))</span>
+
+<span class="k">var</span> before = s1.filterDate(<span class="s">'2024-10-01'</span>, <span class="s">'2024-11-15'</span>).median();
+<span class="k">var</span> after  = s1.filterDate(<span class="s">'2025-01-05'</span>, <span class="s">'2025-01-20'</span>).median();
+
+<span class="k">var</span> sm = <span class="k">function</span>(i){ <span class="k">return</span> i.focalMedian(50, <span class="s">'circle'</span>, <span class="s">'meters'</span>); };
+<span class="k">var</span> diffDb = sm(after).subtract(sm(before));          <span class="c">// dB: negatif = makin gelap (air)</span>
+<span class="k">var</span> flood  = diffDb.lt(-3);
+
+<span class="c">// Mask: air permanen, lereng, HAND</span>
+<span class="k">var</span> gsw   = ee.Image(<span class="s">'JRC/GSW1_4/GlobalSurfaceWater'</span>).select(<span class="s">'seasonality'</span>);
+<span class="k">var</span> slope = ee.Terrain.slope(ee.Image(<span class="s">'USGS/SRTMGL1_003'</span>));
+<span class="k">var</span> hand  = ee.Image(<span class="s">'MERIT/Hydro/v1_0_1'</span>).select(<span class="s">'hnd'</span>);   <span class="c">// tinggi di atas drainase terdekat (m)</span>
+flood = flood.updateMask(gsw.unmask(0).lt(10))
+             .updateMask(slope.lt(5))
+             .updateMask(hand.lt(20))
+             .selfMask();
+<span class="c">// buang klaster kecil (noise) < 8 piksel</span>
+flood = flood.updateMask(flood.connectedPixelCount(8).gte(8));
+
+<span class="k">var</span> areaKm2 = flood.multiply(ee.Image.pixelArea()).divide(1e6)
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 10, maxPixels: 1e13});
+
+<span class="c">// Penduduk terdampak</span>
+<span class="k">var</span> pop = ee.ImageCollection(<span class="s">'WorldPop/GP/100m/pop'</span>)
+  .filter(ee.Filter.eq(<span class="s">'country'</span>, <span class="s">'IDN'</span>)).filter(ee.Filter.eq(<span class="s">'year'</span>, 2020)).first();
+<span class="k">var</span> popExposed = pop.updateMask(flood.reproject(pop.projection()).unmask(0).gt(0))
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 100, maxPixels: 1e13});</code></pre></div>
+      <div class="note">HAND MERIT Hydro beresolusi 90 m; untuk DAS kecil, hitung HAND sendiri dari DEMNAS (WhiteboxTools / TauDEM). Lihat bagian <a href="#topo">Topografi</a>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KEBAKARAN ============ -->
+<section id="api">
+  <h2><span class="dot" style="background:var(--fire)"></span>Kebakaran hutan & lahan</h2>
+  <p class="lead">Ada dua jenis data: <b>titik panas</b> (api aktif saat satelit lewat) dan <b>area terbakar</b> (bekas bakar, dipetakan setelah kejadian). Jangan menyamakan jumlah hotspot dengan luas terbakar.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Data</th><th>ID / sumber</th><th>Resolusi</th><th>Setting penting</th></tr></thead>
+    <tbody>
+      <tr><td><b>Hotspot MODIS</b></td><td><code>FIRMS</code> (Earth Engine), band <code>T21</code>, <code>confidence</code></td><td>1 km, 2000→</td><td><code>confidence ≥ 80</code> untuk tinggi (≥ 30 nominal). Rata-rata 4 lintasan/hari.</td></tr>
+      <tr><td><b>Hotspot VIIRS 375 m</b></td><td>NASA FIRMS (unduh CSV/SHP dari situs FIRMS), SiPongi KLHK</td><td>375 m, 2012→</td><td>confidence <code>n</code> (nominal) / <code>h</code> (high); buang <code>l</code> (low). Lebih sensitif untuk api kecil.</td></tr>
+      <tr><td><b>Area terbakar MODIS</b></td><td><code>MODIS/061/MCD64A1</code>, band <code>BurnDate</code></td><td>500 m, bulanan</td><td>BurnDate 1–366 = terbakar; underestimate api kecil &amp; gambut di bawah permukaan.</td></tr>
+      <tr><td><b>Area terbakar Sentinel-2 (dNBR)</b></td><td>S2 SR Harmonized</td><td>20 m</td><td>komposit sebelum &amp; sesudah, musim sama, mask awan/asap.</td></tr>
+      <tr><td><b>Asap / aerosol</b></td><td><code>MODIS/061/MCD19A2_GRANULES</code> (<code>Optical_Depth_055</code> × 0.001), S5P <code>L3_AER_AI</code></td><td>1 km / ~1 km</td><td>AOD &gt; 1 = kabut asap berat (lihat bagian polusi).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2) · dNBR = NBR<sub>sebelum</sub> − NBR<sub>sesudah</sub> &nbsp;&nbsp;[S2: B8 &amp; B12 · L8/9: SR_B5 &amp; SR_B7]</div>
+  <div class="tbl"><table>
+    <thead><tr><th>dNBR (USGS)</th><th>&lt; 0.10</th><th>0.10–0.27</th><th>0.27–0.44</th><th>0.44–0.66</th><th>&gt; 0.66</th></tr></thead>
+    <tbody><tr><td>Tingkat keparahan</td><td>tidak terbakar</td><td>rendah</td><td>sedang-rendah</td><td>sedang-tinggi</td><td>tinggi</td></tr></tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Hotspot ≠ kebakaran:</b> flare gas, cerobong industri, gunung api, dan atap seng panas bisa terdeteksi. Buang titik yang berulang di lokasi sama sepanjang tahun (sumber statis).</li>
+        <li><b>Gambut:</b> api membara di bawah permukaan dan tertutup asap, jadi sering tidak terdeteksi. Overlay dengan peta gambut KLHK / BBSDLP dan sebutkan keterbatasan ini.</li>
+        <li><b>Waktu lintasan:</b> MODIS Terra/Aqua &amp; VIIRS lewat siang dan malam; jumlah hotspot dipengaruhi jumlah lintasan dan awan, bukan hanya jumlah api.</li>
+        <li><b>Agregasi hotspot:</b> hitung jumlah per grid/wilayah per bulan, atau buat <i>fire density</i>; deduplikasi titik VIIRS &amp; MODIS bila digabung.</li>
+        <li><b>Musim:</b> puncak karhutla Indonesia Agustus–Oktober, terutama tahun El Niño (2015, 2019, 2023).</li>
+        <li><b>dNBR:</b> gunakan jendela pendek sebelum &amp; sesudah (vegetasi cepat tumbuh lagi di tropis); RdNBR bila vegetasi awal beragam.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// Hotspot MODIS FIRMS, kepercayaan tinggi, Agu–Okt 2023</span>
+<span class="k">var</span> firms = ee.ImageCollection(<span class="s">'FIRMS'</span>)
+  .filterDate(<span class="s">'2023-08-01'</span>, <span class="s">'2023-11-01'</span>)
+  .map(<span class="k">function</span>(i){
+    <span class="k">return</span> i.select(<span class="s">'T21'</span>).gt(0).updateMask(i.select(<span class="s">'confidence'</span>).gte(80));
+  });
+<span class="k">var</span> fireDays = firms.sum().rename(<span class="s">'fire_days'</span>);     <span class="c">// jumlah hari ada hotspot per piksel 1 km</span>
+
+<span class="c">// Area terbakar MODIS MCD64A1</span>
+<span class="k">var</span> burned = ee.ImageCollection(<span class="s">'MODIS/061/MCD64A1'</span>)
+  .filterDate(<span class="s">'2023-01-01'</span>, <span class="s">'2024-01-01'</span>)
+  .select(<span class="s">'BurnDate'</span>).max().gt(0).selfMask();
+<span class="k">var</span> burnedKm2 = burned.multiply(ee.Image.pixelArea()).divide(1e6)
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 500, maxPixels: 1e13});
+
+<span class="c">// dNBR Sentinel-2 (pakai fungsi koleksi bersih s2 di atas, ganti tanggal)</span>
+<span class="k">function</span> nbr(img){ <span class="k">return</span> img.normalizedDifference([<span class="s">'B8'</span>, <span class="s">'B12'</span>]); }
+<span class="k">var</span> pre  = nbr(s2clean(<span class="s">'2023-06-01'</span>, <span class="s">'2023-07-31'</span>).median());
+<span class="k">var</span> post = nbr(s2clean(<span class="s">'2023-11-01'</span>, <span class="s">'2023-12-31'</span>).median());
+<span class="k">var</span> dnbr = pre.subtract(post).rename(<span class="s">'dNBR'</span>);
+<span class="k">var</span> severe = dnbr.gt(0.44).selfMask();</code></pre></div>
+      <div class="note"><code>s2clean(start, end)</code> = koleksi Sentinel-2 + Cloud Score+ dari bagian <a href="#citra">Data citra</a>, dibungkus jadi fungsi dengan parameter tanggal.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ POLUSI ============ -->
+<section id="polusi">
+  <h2><span class="dot" style="background:var(--pol)"></span>Polusi udara</h2>
+  <p class="lead">Satelit mengukur <b>kolom</b> gas di atmosfer (mol/m²), bukan konsentrasi di permukaan tanah (µg/m³). Untuk PM2.5, satelit memberi AOD (ketebalan optik aerosol) yang perlu dikonversi dengan model atau data stasiun.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Polutan</th><th>ID Earth Engine</th><th>Band</th><th>Satuan</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>NO₂</b> (lalu lintas, PLTU, industri)</td><td><code>COPERNICUS/S5P/OFFL/L3_NO2</code></td><td><code>tropospheric_NO2_column_number_density</code></td><td>mol/m² (× 1e6 → µmol/m²)</td><td>Paling andal dari S5P; umur pendek → dekat sumber. Data L3 GEE sudah difilter qa_value ≥ 0.75.</td></tr>
+      <tr><td><b>CO</b> (kebakaran, kendaraan)</td><td><code>COPERNICUS/S5P/OFFL/L3_CO</code></td><td><code>CO_column_number_density</code></td><td>mol/m²</td><td>Umur panjang → menyebar jauh; bagus untuk plume karhutla.</td></tr>
+      <tr><td><b>SO₂</b> (PLTU batubara, smelter, gunung api)</td><td><code>COPERNICUS/S5P/OFFL/L3_SO2</code></td><td><code>SO2_column_number_density</code></td><td>mol/m²</td><td>Noise tinggi; perlu rata-rata panjang (tahunan). Gunung api mendominasi.</td></tr>
+      <tr><td><b>CH₄</b></td><td><code>COPERNICUS/S5P/OFFL/L3_CH4</code></td><td><code>CH4_column_volume_mixing_ratio_dry_air</code></td><td>ppb</td><td>Sangat jarang tersedia di tropis karena awan.</td></tr>
+      <tr><td><b>HCHO, O₃</b></td><td><code>.../L3_HCHO</code>, <code>.../L3_O3</code></td><td></td><td>mol/m²</td><td>HCHO: indikator VOC/kebakaran biomassa.</td></tr>
+      <tr><td><b>Aerosol (asap/debu)</b></td><td><code>COPERNICUS/S5P/OFFL/L3_AER_AI</code></td><td><code>absorbing_aerosol_index</code></td><td>tanpa satuan</td><td>&gt; 1 menandai asap/debu; kualitatif.</td></tr>
+      <tr><td><b>AOD (proksi PM2.5)</b></td><td><code>MODIS/061/MCD19A2_GRANULES</code> (MAIAC)</td><td><code>Optical_Depth_055</code></td><td>× 0.001</td><td>1 km, harian; hilang saat berawan; perlu kalibrasi ke PM2.5.</td></tr>
+      <tr><td><b>PM2.5 model</b></td><td><code>ECMWF/CAMS/NRT</code></td><td><code>particulate_matter_d_less_than_25_um_surface</code></td><td>kg/m³ (× 1e9 → µg/m³)</td><td>~0.4°, model + asimilasi; kasar untuk skala kota.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>OFFL vs NRTI:</b> pakai OFFL (offline, terkalibrasi, konsisten); NRTI hanya untuk pemantauan cepat.</li>
+        <li><b>Resolusi:</b> TROPOMI aslinya 3.5 × 5.5 km (sejak Agt 2019; sebelumnya 3.5 × 7 km). Grid GEE ~1.1 km hanya resampling — jangan klaim detail 1 km.</li>
+        <li><b>Rata-rata panjang:</b> data harian bolong karena awan; gunakan rata-rata bulanan/tahunan dan sertakan jumlah observasi.</li>
+        <li><b>Meteorologi:</b> angin, hujan, dan tinggi lapisan batas (boundary layer) mengubah kolom tanpa emisi berubah. Bandingkan musim yang sama antartahun; idealnya kontrol dengan ERA5 (angin, <code>boundary_layer_height</code>).</li>
+        <li><b>Kolom ≠ permukaan:</b> untuk dampak kesehatan, gunakan data stasiun (ISPU KLHK) atau produk PM2.5 hasil fusi; satelit untuk pola spasial dan tren relatif.</li>
+        <li><b>Transisi versi:</b> algoritma NO₂ berubah (v1.x → v2.x, 2021) dan menaikkan nilai ~10–40% di area tercemar; hati-hati membaca tren 2018–2021.</li>
+        <li><b>Asap karhutla:</b> lonjakan CO/AOD/AAI di Sumatra–Kalimantan Agu–Okt; pisahkan dari polusi perkotaan.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// NO2 troposfer rata-rata tahunan 2024 (µmol/m²)</span>
+<span class="k">var</span> no2 = ee.ImageCollection(<span class="s">'COPERNICUS/S5P/OFFL/L3_NO2'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>, <span class="s">'2025-01-01'</span>)
+  .select(<span class="s">'tropospheric_NO2_column_number_density'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.multiply(1e6); });
+<span class="k">var</span> no2Mean = no2.mean().clip(aoi);
+<span class="k">var</span> no2N    = no2.count().clip(aoi);
+
+<span class="c">// Bandingkan musim kemarau yang sama (Jun–Sep) 2019 vs 2024</span>
+<span class="k">function</span> seasonMean(y){
+  <span class="k">return</span> ee.ImageCollection(<span class="s">'COPERNICUS/S5P/OFFL/L3_NO2'</span>)
+    .filter(ee.Filter.calendarRange(y, y, <span class="s">'year'</span>))
+    .filter(ee.Filter.calendarRange(6, 9, <span class="s">'month'</span>))
+    .select(<span class="s">'tropospheric_NO2_column_number_density'</span>).mean();
+}
+<span class="k">var</span> change = seasonMean(2024).subtract(seasonMean(2019)).divide(seasonMean(2019));
+
+<span class="c">// AOD MAIAC harian → rata-rata bulanan</span>
+<span class="k">var</span> aod = ee.ImageCollection(<span class="s">'MODIS/061/MCD19A2_GRANULES'</span>)
+  .filterDate(<span class="s">'2023-09-01'</span>, <span class="s">'2023-10-01'</span>)
+  .select(<span class="s">'Optical_Depth_055'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.multiply(0.001); })
+  .mean();
+
+Map.addLayer(no2Mean, {min:0, max:150, palette:[<span class="s">'#000004'</span>,<span class="s">'#721f81'</span>,<span class="s">'#f1605d'</span>,<span class="s">'#fcfdbf'</span>]}, <span class="s">'NO2 2024'</span>);</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRANSPORTASI ============ -->
+<section id="transport">
+  <h2><span class="dot" style="background:var(--trn)"></span>Transportasi & aksesibilitas</h2>
+  <p class="lead">Ada, tapi sebagian besar <b>bukan</b> dari citra satelit langsung. Jaringan jalan dan fasilitas transportasi diambil dari data vektor, lalu satelit dipakai untuk proksi aktivitas (NO₂, lampu malam) dan aksesibilitas (waktu tempuh).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Kebutuhan</th><th>Sumber</th><th>Format / ID</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><b>Jaringan jalan</b></td><td>OpenStreetMap (Geofabrik Indonesia, HOT Export Tool, <code>osmnx</code>)</td><td>vektor (SHP/GPKG/PBF)</td><td>Tag <code>highway=motorway/trunk/primary/secondary/tertiary/residential</code>. Kelengkapan bervariasi (Jawa baik, Papua/Maluku kurang).</td></tr>
+      <tr><td></td><td>GRIP (Global Roads Inventory)</td><td>vektor/raster kepadatan</td><td>Harmonisasi global, kelas jalan konsisten; versi 2018.</td></tr>
+      <tr><td></td><td>Peta Rupa Bumi BIG (Ina-Geoportal), data jalan PUPR/Bina Marga</td><td>vektor</td><td>Status jalan (nasional/provinsi/kabupaten) dan kondisi — sumber resmi.</td></tr>
+      <tr><td><b>Waktu tempuh ke kota</b></td><td>Malaria Atlas Project</td><td><code>Oxford/MAP/accessibility_to_cities_2015_v1_0</code></td><td>menit ke kota ≥ 50.000 jiwa, 1 km.</td></tr>
+      <tr><td><b>Waktu tempuh ke faskes</b></td><td>Malaria Atlas Project</td><td><code>Oxford/MAP/accessibility_to_healthcare_2019</code></td><td>band <code>accessibility</code> (bermotor) &amp; <code>accessibility_walking_only</code>.</td></tr>
+      <tr><td><b>Friction surface</b> (hitung sendiri)</td><td>Malaria Atlas Project</td><td><code>Oxford/MAP/friction_surface_2019</code></td><td>menit/meter; dipakai dengan <code>cumulativeCost()</code> ke titik tujuan Anda (pelabuhan, pasar, RS).</td></tr>
+      <tr><td><b>Lalu lintas kendaraan (proksi)</b></td><td>Sentinel-5P NO₂, VIIRS NTL</td><td>lihat bagian polusi &amp; NTL</td><td>Proksi kasar; tidak bisa memisahkan kendaraan vs industri.</td></tr>
+      <tr><td><b>Lalu lintas kapal</b></td><td>Global Fishing Watch</td><td><code>GFW/GFF/V1/vessel_hours</code>, <code>fishing_hours</code></td><td>AIS 2012–2016 di GEE; versi terbaru via API GFW. Kapal kecil tanpa AIS tidak tercatat.</td></tr>
+      <tr><td><b>Bandara, pelabuhan, stasiun</b></td><td>OSM (<code>aeroway</code>, <code>harbour</code>, <code>railway=station</code>), Kemenhub</td><td>titik/vektor</td><td>Lengkapi atribut kelas/kapasitas dari data resmi.</td></tr>
+      <tr><td><b>Mobilitas manusia</b></td><td>Meta Data for Good, Google Mobility (arsip 2020–2022)</td><td>CSV</td><td>Bukan satelit; untuk perubahan pergerakan.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Jarak jaringan, bukan garis lurus:</b> di kepulauan dan pegunungan, jarak Euclidean menyesatkan. Pakai friction surface + <code>cumulativeCost</code> atau routing jaringan (OSMnx, OSRM, pgRouting).</li>
+        <li><b>Kepadatan jalan:</b> panjang jalan (km) per luas wilayah (km²) atau per penduduk; pisahkan per kelas jalan.</li>
+        <li><b>Vintage data:</b> OSM terus berubah; catat tanggal unduhan. Friction surface MAP tahun 2019 — jalan tol baru (Trans-Jawa, Trans-Sumatra) belum tentu masuk.</li>
+        <li><b>Moda laut &amp; udara:</b> untuk Indonesia timur, aksesibilitas ditentukan rute kapal/pesawat; friction surface global tidak memodelkan jadwal kapal.</li>
+        <li><b>Proksi aktivitas:</b> NO₂ dan NTL di koridor jalan/pelabuhan bisa dipakai untuk tren relatif (mis. sebelum vs sesudah jalan tol dibuka), dengan kontrol wilayah pembanding.</li>
+        <li><b>Validasi visual</b> di citra resolusi tinggi (Google Satellite basemap) untuk jalan baru yang belum dipetakan.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// Waktu tempuh rata-rata ke faskes per kabupaten (menit)</span>
+<span class="k">var</span> acc = ee.Image(<span class="s">'Oxford/MAP/accessibility_to_healthcare_2019'</span>)
+  .select(<span class="s">'accessibility'</span>);
+<span class="k">var</span> accKab = acc.reduceRegions({collection: kab,
+  reducer: ee.Reducer.mean(), scale: 927.67});
+
+<span class="c">// Waktu tempuh ke pelabuhan Anda sendiri (titik tujuan)</span>
+<span class="k">var</span> ports = ee.FeatureCollection([
+  ee.Feature(ee.Geometry.Point([106.88, -6.10]), {name: <span class="s">'Tanjung Priok'</span>})
+]);
+<span class="k">var</span> friction = ee.Image(<span class="s">'Oxford/MAP/friction_surface_2019'</span>)
+  .select(<span class="s">'friction'</span>);                       <span class="c">// menit per meter (bermotor)</span>
+<span class="k">var</span> src = ee.Image().toByte().paint(ports, 1);
+<span class="k">var</span> travelMin = friction.cumulativeCost({
+  source: src, maxDistance: 300 * 1000          <span class="c">// meter</span>
+}).rename(<span class="s">'menit_ke_pelabuhan'</span>);
+
+<span class="c">// Waktu tempuh rata-rata tertimbang penduduk</span>
+<span class="k">var</span> popW = travelMin.multiply(pop).reduceRegion({reducer: ee.Reducer.sum(),
+  geometry: aoi, scale: 1000, maxPixels: 1e13});
+<span class="c">// bagi dengan total penduduk → menit rata-rata per orang</span>
+
+<span class="c">// Jalan OSM: unggah SHP sebagai asset, lalu panjang jalan per wilayah</span>
+<span class="c">// var roads = ee.FeatureCollection('projects/PROJECT/assets/osm_roads_idn');</span>
+<span class="c">// var len = kab.map(function(f){</span>
+<span class="c">//   var r = roads.filterBounds(f.geometry());</span>
+<span class="c">//   return f.set('road_km', r.map(function(x){ return x.intersection(f.geometry(), 10); })</span>
+<span class="c">//                .geometry().length().divide(1000));</span>
+<span class="c">// });</span></code></pre></div>
+      <div class="note">Untuk analisis jaringan jalan skala nasional, Python (<code>osmnx</code>, <code>geopandas</code>) atau PostGIS biasanya lebih cepat daripada Earth Engine.</div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ ZONAL ============ -->
 <section id="zonal">
   <h2><span class="dot" style="background:var(--accent)"></span>Agregasi ke wilayah (kabupaten/kecamatan)</h2>
@@ -609,6 +1115,11 @@ Export.image.toDrive({image: ndviS2, description: <span class="s">'ndvi_s2'</spa
     <div class="bad"><b>Export tanpa <code>scale</code>/<code>crs</code>.</b> Komposit default ke 1° atau hasil resample aneh.</div>
     <div class="bad"><b>Sambung DMSP + VIIRS</b> atau Landsat 7 + 8 + S2 tanpa harmonisasi, lalu menyimpulkan “tren”.</div>
     <div class="bad"><b>Gas flare dan kapal ikut dihitung</b> sebagai aktivitas ekonomi di NTL.</div>
+    <div class="bad"><b>Populasi dijumlah dengan <code>mean</code> atau di <code>scale</code> besar.</b> Populasi adalah jumlah: pakai <code>sum</code> di skala asli (100 m).</div>
+    <div class="bad"><b>Lereng dihitung dari <code>.mosaic()</code> Copernicus/ALOS tanpa <code>setDefaultProjection</code></b> → nilai lereng tidak masuk akal.</div>
+    <div class="bad"><b>Banjir SAR dari orbit berbeda</b> (ascending vs descending) dibandingkan langsung → perubahan palsu.</div>
+    <div class="bad"><b>Jumlah hotspot disebut luas terbakar.</b> Hotspot = deteksi api aktif; luas pakai MCD64A1 atau dNBR.</div>
+    <div class="bad"><b>Kolom NO₂ satelit disebut konsentrasi udara (µg/m³).</b> Satuannya mol/m² kolom troposfer.</div>
     <div class="bad"><b>Membandingkan komposit musim berbeda</b> (kemarau 2019 vs hujan 2024) dan menyebutnya perubahan tutupan lahan.</div>
   </div>
 </section>
