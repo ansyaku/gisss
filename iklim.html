@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Curah hujan & temperatur — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 3 · Iklim</div>
+    <h1>Curah hujan & temperatur</h1>
+    <p>Data iklim terlihat sederhana, tinggal ambil angkanya. Tapi justru di sini kesalahan paling sering terjadi: satuan yang tertukar, cara menjumlah yang salah, dan menyamakan suhu permukaan tanah dengan suhu udara.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Memilih antara CHIRPS, IMERG, dan ERA5-Land</li>
+      <li>Mengubah satuan dengan benar (mm/hari, mm/jam, meter)</li>
+      <li>Menghitung total, hari hujan, ekstrem, dan anomali</li>
+      <li>Membedakan suhu permukaan (LST) dan suhu udara</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="hujan">
+  <h2>Curah hujan: dari mana datanya?</h2>
+  <p class="sub">Tidak ada satelit yang "menampung" hujan. Semua data hujan global adalah perkiraan dari kombinasi sensor dan model.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Ada tiga cara utama memperkirakan hujan dari luar angkasa dan dari model:</p>
+      <ul>
+        <li><b>Inframerah termal</b>: puncak awan yang sangat dingin (tinggi) biasanya awan hujan. Tersedia sangat sering, tapi hubungannya dengan hujan di permukaan tidak langsung.</li>
+        <li><b>Gelombang mikro (microwave)</b>: bisa "melihat" butiran air dan es di dalam awan, jadi lebih akurat, tapi satelitnya lewat lebih jarang.</li>
+        <li><b>Stasiun hujan dan model cuaca</b>: dipakai untuk mengoreksi atau, seperti ERA5, menghitung hujan dari fisika atmosfer.</li>
+      </ul>
+      <p>Setiap dataset meramu ketiganya dengan resep berbeda, sehingga kekuatan dan kelemahannya pun berbeda.</p>
+    </div>
+    <div class="box id"><b>Konteks Indonesia</b>
+      <p>Hujan di Indonesia didominasi hujan <b>konvektif</b>: deras, singkat, dan sangat lokal (sering sore hari). Pola seperti ini paling sulit ditangkap satelit dan model. Di daerah pegunungan, perkiraan bisa meleset jauh, sehingga validasi dengan stasiun BMKG sangat dianjurkan.</p>
+    </div>
+  </div>
+
+  <h3 id="hujan-pilih">Memilih dataset</h3>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">default</span><h4>CHIRPS</h4>
+      <p>Gabungan inframerah satelit dan data stasiun. Resolusi ~5,5 km, harian sejak 1981.</p>
+      <p><b>Kekuatan:</b> deret sangat panjang, sudah dikoreksi stasiun, standar untuk studi kekeringan dan ekonomi.</p>
+      <p><b>Kelemahan:</b> hujan ekstrem harian cenderung "dihaluskan"; versi final terbit sekitar 3 minggu setelah bulan berakhir.</p>
+      <p><code>UCSB-CHG/CHIRPS/DAILY</code> · satuan <b>mm/hari</b></p></div>
+    <div class="card"><h4>GPM IMERG V07</h4>
+      <p>Gabungan microwave dan inframerah NASA/JAXA. Resolusi ~11 km, per 30 menit sejak 2000.</p>
+      <p><b>Kekuatan:</b> menangkap intensitas dan kejadian hujan lebat; cocok untuk analisis banjir.</p>
+      <p><b>Kelemahan:</b> bias di pegunungan; versi Early/Late kurang akurat dari versi Final.</p>
+      <p><code>NASA/GPM_L3/IMERG_V07</code> · satuan <b>mm/jam</b> (laju!)</p></div>
+    <div class="card"><h4>ERA5-Land</h4>
+      <p>Reanalisis: model cuaca ECMWF yang "dipaksa" mengikuti observasi. Resolusi ~11 km, sejak 1950.</p>
+      <p><b>Kekuatan:</b> konsisten dengan variabel lain (suhu, kelembapan, angin, kelembapan tanah).</p>
+      <p><b>Kelemahan:</b> hasil model, bukan observasi; hujan konvektif tropis sering kurang tepat lokasinya.</p>
+      <p><code>ECMWF/ERA5_LAND/DAILY_AGGR</code> · satuan <b>meter</b></p></div>
+  </div>
+  <p class="prose" style="margin-top:12px">Ada juga <b>TerraClimate</b> (<code>IDAHO_EPSCOR/TERRACLIMATE</code>), data bulanan ~4 km dalam mm, dengan variabel neraca air seperti defisit air dan PDSI. Berguna untuk analisis kekeringan (Bab 7).</p>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="satuan">
+  <h2>Jebakan nomor satu: satuan</h2>
+  <p class="sub">Tiga dataset populer, tiga satuan berbeda. Salah membaca satuan bisa membuat angkamu meleset 2× sampai 1000×.</p>
+  <div class="grid3">
+    <div class="card"><h4>CHIRPS: mm/hari</h4><p>Setiap citra adalah total hujan satu hari. Untuk total bulanan, tinggal <b>jumlahkan</b> semua citra di bulan itu.</p><div class="formula">bulanan = Σ harian</div></div>
+    <div class="card"><h4>IMERG: mm/jam per 30 menit</h4><p>Setiap citra adalah <i>laju</i> hujan (mm per jam) selama 30 menit. Hujan yang benar-benar turun dalam 30 menit itu = laju × 0,5 jam.</p><div class="formula">total = Σ (laju × 0,5)</div></div>
+    <div class="card"><h4>ERA5-Land: meter</h4><p>Total hujan dalam meter. 0,012 m = 12 mm. Kalikan 1000 untuk mendapat mm.</p><div class="formula">mm = m × 1000</div></div>
+  </div>
+  <div class="box bad"><b>Tiga kesalahan yang sering terjadi</b>
+    <ul class="x">
+      <li>Menjumlah IMERG tanpa dikali 0,5, sehingga total hujan jadi <b>dua kali lipat</b>.</li>
+      <li>Membaca ERA5 sebagai mm, sehingga hujan terlihat <b>1000× lebih kecil</b>.</li>
+      <li>Memakai <code>mean()</code> untuk data harian lalu menulisnya sebagai "mm/bulan". Hasil <code>mean()</code> adalah rata-rata harian (mm/hari), bukan total bulanan.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="indikator">
+  <h2>Mengolah hujan jadi indikator yang bermakna</h2>
+  <p class="sub">Total hujan tahunan jarang cukup. Dampak hujan pada pertanian, banjir, atau kesehatan lebih ditentukan oleh distribusi dan ekstremnya.</p>
+  <div class="grid4">
+    <div class="card"><h4>Total</h4><p>Jumlah hujan per bulan/musim/tahun. Dasar semua analisis.</p></div>
+    <div class="card"><h4>Hari hujan</h4><p>Jumlah hari dengan hujan ≥ 1 mm. Dua bulan dengan total sama bisa sangat berbeda jika satu hanya hujan 3 hari.</p></div>
+    <div class="card"><h4>Hujan ekstrem</h4><p>Hari dengan hujan ≥ 50 mm (kategori lebat BMKG) atau ≥ 100 mm (sangat lebat); Rx1day/Rx3day: hujan maksimum 1 atau 3 hari, pemicu banjir.</p></div>
+    <div class="card"><h4>Anomali</h4><p>Selisih atau persentase terhadap rata-rata jangka panjang (misalnya 1991–2020) pada bulan yang sama. Lebih bermakna daripada nilai absolut.</p></div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="prose">
+      <h3 id="hujan-setting">Yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Wilayah kecil, piksel besar.</b> Satu piksel CHIRPS ≈ 30 km², IMERG ≈ 120 km². Kota kecil mungkin hanya tercakup 1–2 piksel. Gunakan reducer <code>mean</code> (rata-rata tertimbang luas), jangan ambil nilai di titik pusat.</li>
+        <li><b>Zona waktu.</b> "Satu hari" IMERG dan ERA5 dihitung dalam UTC (07.00–07.00 WIB). Untuk kejadian harian waktu lokal, geser filter tanggal +7 jam.</li>
+        <li><b>Validasi.</b> Bandingkan dengan data stasiun BMKG (dataonline.bmkg.go.id), terutama di wilayah bergunung.</li>
+      </ul>
+    </div>
+    <details class="code" open><summary>Kode: total bulanan, hari hujan lebat, anomali <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var chirps = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY').select('precipitation');
+
+// Total bulanan 2024 (12 citra)
+var bulanan = ee.ImageCollection(ee.List.sequence(1, 12).map(function(m) {
+  var mulai = ee.Date.fromYMD(2024, m, 1);
+  return chirps.filterDate(mulai, mulai.advance(1, 'month')).sum()
+    .rename('pr_mm').set('month', m).set('system:time_start', mulai.millis());
+}));
+
+// Jumlah hari hujan lebat (≥ 50 mm) dalam setahun
+var hariLebat = chirps.filterDate('2024-01-01', '2025-01-01')
+  .map(function(i) { return i.gte(50); }).sum();
+
+// Anomali hujan Desember 2024 terhadap rata-rata Desember 1991–2020
+var desNormal = ee.ImageCollection(ee.List.sequence(1991, 2020).map(function(y) {
+  var d = ee.Date.fromYMD(y, 12, 1);
+  return chirps.filterDate(d, d.advance(1, 'month')).sum();
+})).mean();
+var des2024 = chirps.filterDate('2024-12-01', '2025-01-01').sum();
+var persenNormal = des2024.divide(desNormal).multiply(100);  // &lt; 85% = di bawah normal
+
+// IMERG: laju mm/jam per 30 menit → mm
+var imerg = ee.ImageCollection('NASA/GPM_L3/IMERG_V07')
+  .filterDate('2024-12-01', '2025-01-01').select('precipitation')
+  .map(function(i) { return i.multiply(0.5); });
+var imergTotal = imerg.sum();
+
+// ERA5-Land: meter → mm
+var era = ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR')
+  .filterDate('2024-01-01', '2025-01-01').select('total_precipitation_sum')
+  .map(function(i) { return i.multiply(1000); });</code></pre>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="suhu">
+  <h2>Temperatur: dua jenis suhu yang sering tertukar</h2>
+  <p class="sub">Satelit termal mengukur panas permukaan tanah, bukan suhu udara yang kita rasakan.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Ada dua besaran yang berbeda:</p>
+      <ul>
+        <li><b>Suhu permukaan tanah (Land Surface Temperature, LST)</b>: seberapa panas "kulit" permukaan, seperti aspal, atap, daun, atau tanah. Diukur satelit dari radiasi inframerah termal yang dipancarkan permukaan.</li>
+        <li><b>Suhu udara (2 meter)</b>: suhu udara setinggi badan, yang diukur stasiun cuaca dan yang kita rasakan. Datanya dari stasiun atau reanalisis (ERA5-Land).</li>
+      </ul>
+      <p>Di siang terik, aspal dan atap seng bisa mencapai 50–60 °C sementara udara di atasnya "hanya" 33 °C. Di bawah pohon, permukaan bisa lebih dingin dari udara. Jadi LST sangat bagus untuk melihat <b>pola spasial</b> panas, misalnya pulau panas perkotaan (<i>urban heat island</i>). Untuk dampak panas pada kesehatan atau produktivitas, yang relevan biasanya suhu udara.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 380 260" role="img" aria-label="Perbedaan LST dan suhu udara">
+        <circle cx="330" cy="40" r="22" fill="#f0b429"/>
+        <line x1="20" y1="200" x2="360" y2="200" stroke="#888" stroke-width="2"/>
+        <rect x="30" y="200" width="150" height="16" fill="#555"/>
+        <text x="105" y="240" text-anchor="middle" font-size="12">Aspal / atap</text>
+        <text x="105" y="190" text-anchor="middle" font-size="18" font-weight="700" style="fill:#dd3b1f">LST 55 °C</text>
+        <rect x="200" y="200" width="150" height="16" fill="#6b8e4e"/>
+        <g fill="#2e8b57"><circle cx="250" cy="150" r="28"/><circle cx="290" cy="140" r="32"/></g>
+        <rect x="266" y="165" width="8" height="35" fill="#7a5b3a"/>
+        <text x="275" y="240" text-anchor="middle" font-size="12">Taman / pohon</text>
+        <text x="275" y="100" text-anchor="middle" font-size="16" font-weight="700" style="fill:#2e8b57">LST 31 °C</text>
+        <line x1="20" y1="150" x2="190" y2="150" stroke="#2b6cb0" stroke-dasharray="5 4"/>
+        <text x="25" y="143" font-size="12" style="fill:#2b6cb0">udara 2 m: 33 °C</text>
+      </svg>
+      <figcaption>Pada jam yang sama, LST bisa berbeda lebih dari 20 °C antar-permukaan, sementara suhu udara jauh lebih seragam.</figcaption>
+    </figure>
+  </div>
+
+  <h3 id="suhu-pilih">Memilih dataset</h3>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">LST deret waktu</span><h4>MODIS LST (1 km)</h4>
+      <p>Terra (lewat ~10.30 dan ~22.30 waktu lokal) dan Aqua (~13.30 dan ~01.30). Komposit 8 hari: <code>MODIS/061/MOD11A2</code> (Terra), <code>MODIS/061/MYD11A2</code> (Aqua).</p>
+      <p>Skala <code>× 0,02</code> → Kelvin. Cocok untuk perbandingan antarkota dan deret waktu sejak 2000.</p></div>
+    <div class="card"><h4>Landsat ST (30 m)</h4>
+      <p>Band <code>ST_B10</code> di Landsat 8/9. Sangat detail (resolusi termal asli 100 m, disajikan 30 m), bagus untuk pola panas di dalam kota.</p>
+      <p>Hanya satu waktu lintas (~10.00 WIB) dan jarang cerah. Skala <code>× 0,00341802 + 149,0</code> → Kelvin.</p></div>
+    <div class="card"><h4>ERA5-Land suhu udara (11 km)</h4>
+      <p><code>temperature_2m</code>, <code>temperature_2m_min</code>, <code>temperature_2m_max</code> di <code>ECMWF/ERA5_LAND/DAILY_AGGR</code>, dalam Kelvin.</p>
+      <p>Tidak bolong karena awan. Cocok untuk indikator hari panas, analisis kesehatan dan ekonomi.</p></div>
+  </div>
+
+  <h3 id="suhu-setting">Yang perlu diperhatikan</h3>
+  <div class="grid2">
+    <div class="card"><h4>Bias langit cerah</h4><p>LST hanya bisa diukur saat tidak berawan. Hari cerah biasanya lebih panas, sehingga rata-rata LST cenderung lebih tinggi dari kondisi sebenarnya. Laporkan jumlah observasi valid per piksel.</p></div>
+    <div class="card"><h4>Konsisten jam pengamatan</h4><p>Jangan rata-ratakan Terra (10.30) dan Aqua (13.30) begitu saja; selisih 3 jam di siang hari itu besar. Pisahkan juga siang dan malam. Pulau panas kota sering lebih kuat di malam hari.</p></div>
+    <div class="card"><h4>Kualitas MODIS</h4><p>Band <code>QC_Day</code>/<code>QC_Night</code>: dua bit pertama bernilai 00 (kualitas terbaik) atau 01 (baik, cek bit lain). Buang selebihnya.</p></div>
+    <div class="card"><h4>Ketinggian</h4><p>Suhu turun sekitar 6,5 °C per 1.000 m. Membandingkan Bandung (700 m) dengan Jakarta tanpa memperhitungkan elevasi akan menyesatkan. Kontrol dengan DEM (Bab 6).</p></div>
+  </div>
+  <div class="box key"><b>Konversi</b><p>Kelvin ke Celsius: <code>°C = K − 273,15</code>. Terapkan faktor skala dulu (MODIS × 0,02), baru dikurangi 273,15.</p></div>
+
+  <details class="code"><summary>Kode: LST MODIS, LST Landsat, suhu udara ERA5, hari panas <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// MODIS LST 8-hari, siang, kualitas baik, dalam °C
+var lst = ee.ImageCollection('MODIS/061/MOD11A2')
+  .filterDate('2024-01-01', '2025-01-01')
+  .map(function(i) {
+    var qcOk = i.select('QC_Day').bitwiseAnd(3).lte(1);   // dua bit pertama: 00 atau 01
+    return i.select('LST_Day_1km').multiply(0.02).subtract(273.15)
+            .updateMask(qcOk).rename('LST_C')
+            .copyProperties(i, ['system:time_start']);
+  });
+var lstMean = lst.mean().clip(aoi);
+var lstN    = lst.count().clip(aoi);        // jumlah observasi valid
+
+// Landsat LST 30 m (band LST_C dari prepL89, Bab 1)
+var lstLandsat = l89.select('LST_C').median().clip(aoi);
+
+// ERA5-Land: suhu udara maksimum harian (°C) dan jumlah hari panas
+var tmax = ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR')
+  .filterDate('2024-01-01', '2025-01-01')
+  .select('temperature_2m_max')
+  .map(function(i) { return i.subtract(273.15); });
+var hariPanas = tmax.map(function(i) { return i.gt(33); }).sum();  // ambang contoh
+
+Map.addLayer(lstMean, {min: 25, max: 45, palette: ['#313695', '#ffffbf', '#a50026']}, 'LST siang');</code></pre>
+  </details>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 3</h4>
+    <ul>
+      <li>CHIRPS (mm/hari) untuk deret panjang; IMERG (mm/jam, × 0,5 per citra) untuk intensitas; ERA5-Land (meter, × 1000) untuk konsistensi dengan variabel lain.</li>
+      <li>Total = <code>sum()</code>; <code>mean()</code> = rata-rata harian. Lengkapi dengan hari hujan, ekstrem, dan anomali.</li>
+      <li>LST ≠ suhu udara. LST untuk pola spasial panas; suhu udara untuk dampak pada manusia.</li>
+      <li>Perhatikan jam lintas satelit, bias langit cerah, QC MODIS, dan efek ketinggian.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: Funk et al. (2015) CHIRPS; Huffman et al. GPM IMERG V07 ATBD; Muñoz-Sabater et al. (2021) ERA5-Land; Wan (2014) MODIS LST; kategori intensitas hujan BMKG.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

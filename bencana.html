@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Kekeringan, banjir, kebakaran — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 7 · Bencana</div>
+    <h1>Kekeringan, banjir, dan kebakaran hutan & lahan</h1>
+    <p>Tiga bencana hidrometeorologi yang paling sering terjadi di Indonesia. Masing-masing butuh pendekatan berbeda. Kekeringan adalah "bencana lambat" yang diukur sebagai penyimpangan dari normal. Banjir terjadi di bawah awan, jadi butuh radar. Kebakaran punya dua jejak: api yang menyala dan bekas yang ditinggalkan.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Memilih indikator kekeringan sesuai jenisnya</li>
+      <li>Memetakan banjir dengan Sentinel-1 (sebelum vs sesudah)</li>
+      <li>Membedakan titik panas dan area terbakar</li>
+      <li>Menghitung dNBR dan tingkat keparahan kebakaran</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="kering">
+  <h2>Kekeringan: diukur sebagai penyimpangan dari normal</h2>
+  <p class="sub">Hujan 50 mm sebulan itu normal di NTT pada bulan Agustus, tapi kekeringan parah di Bogor. Karena itu kekeringan selalu diukur relatif terhadap kondisi biasa di tempat dan waktu yang sama.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Kekeringan berkembang bertahap, dan setiap tahap punya indikator sendiri:</p>
+      <ol>
+        <li><b>Meteorologis</b>: hujan lebih sedikit dari biasanya. Muncul paling awal.</li>
+        <li><b>Pertanian</b>: kelembapan tanah turun dan tanaman mulai stres. Biasanya 1–2 bulan setelah defisit hujan.</li>
+        <li><b>Hidrologis</b>: debit sungai, waduk, dan air tanah turun. Paling lambat, tapi paling lama pulihnya.</li>
+      </ol>
+      <p>Pilih indikator sesuai tahap yang ingin kamu ukur. Untuk dampak pada pertanian, gabungkan indikator hujan dan vegetasi.</p>
+    </div>
+    <div class="box id"><b>Konteks Indonesia: ENSO</b><p>Kekeringan besar di Indonesia sangat terkait <b>El Niño</b>. Tahun 2015, 2019, dan 2023 adalah contoh kuat. Pakai tahun-tahun ini sebagai uji kewajaran: kalau indikatormu tidak menunjukkan kekeringan di Sumatra Selatan, Kalimantan, atau NTT pada tahun itu, ada yang salah dalam pengolahannya.</p></div>
+  </div>
+
+  <h3 id="kering-indikator">Indikator utama</h3>
+  <div class="grid3">
+    <div class="card"><h4>SPI (Standardized Precipitation Index)</h4>
+      <p>Hujan akumulasi 1, 3, 6, atau 12 bulan diubah menjadi skor standar memakai distribusi gamma, dibandingkan dengan 30 tahun data. SPI-3 cocok untuk pertanian, SPI-12 untuk hidrologi.</p>
+      <p>≤ −1 agak kering · ≤ −1,5 sangat kering · ≤ −2 ekstrem</p>
+      <div class="meta">Data: CHIRPS. Earth Engine tidak punya fungsi gamma bawaan, lihat catatan di bawah.</div></div>
+    <div class="card"><h4>Persen normal & hari kering beruntun</h4>
+      <p><b>Persen normal</b>: hujan periode ini ÷ rata-rata 30 tahun × 100. BMKG menyebut &lt; 85% sebagai "di bawah normal".</p>
+      <p><b>CDD</b>: jumlah hari berturut-turut tanpa hujan (&lt; 1 mm). BMKG: 31–60 hari = panjang, &gt; 60 = ekstrem.</p></div>
+    <div class="card"><h4>VCI (Vegetation Condition Index)</h4>
+      <p>Posisi NDVI saat ini di antara NDVI terendah dan tertinggi yang pernah tercatat pada periode yang sama (multi-tahun). 0 = terburuk yang pernah terjadi, 100 = terbaik.</p>
+      <p>&lt; 40 = kekeringan (Kogan)</p>
+      <div class="meta">Data: MODIS MOD13Q1 (2000→).</div></div>
+    <div class="card"><h4>TCI & VHI</h4>
+      <p><b>TCI</b>: sama seperti VCI, tapi untuk suhu permukaan (LST tinggi = buruk). <b>VHI</b> = 0,5 × VCI + 0,5 × TCI, gabungan kondisi vegetasi dan panas.</p>
+      <p>VHI &lt; 40 kering · &lt; 20 ekstrem</p></div>
+    <div class="card"><h4>Kelembapan tanah</h4>
+      <p>SMAP L4 (<code>NASA/SMAP/SPL4SMGP/007</code>, 9 km, per 3 jam) atau ERA5-Land (<code>volumetric_soil_water_layer_1</code>). Satuan m³/m³.</p>
+      <div class="meta">Gunakan anomali/persentil, bukan nilai absolut, karena jenis tanah sangat memengaruhi nilainya.</div></div>
+    <div class="card"><h4>PDSI & defisit air</h4>
+      <p>TerraClimate (<code>IDAHO_EPSCOR/TERRACLIMATE</code>): band <code>pdsi</code> (× 0,01) dan <code>def</code> (defisit air, mm). Bulanan, ~4 km.</p>
+      <p>PDSI ≤ −2 sedang · ≤ −3 parah</p></div>
+  </div>
+  <div class="box warn"><b>SPI di Earth Engine</b><p>Menghitung SPI yang benar butuh fitting distribusi gamma per piksel, dan Earth Engine tidak menyediakannya. Ada dua pilihan: (1) ekspor deret hujan ke Python dan hitung dengan paket <code>climate-indices</code> atau <code>xclim</code>; (2) di Earth Engine hitung <b>anomali terstandar</b> (z-score) sebagai pendekatan, dan sebut sebagai SPA, bukan SPI.</p></div>
+
+  <details class="code"><summary>Kode: VCI dan anomali hujan terstandar <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// VCI Agustus 2023 terhadap seluruh Agustus 2001–2023
+var ndviAgu = ee.ImageCollection('MODIS/061/MOD13Q1')
+  .filter(ee.Filter.calendarRange(8, 8, 'month'))
+  .map(function(i) {
+    return i.select('NDVI').multiply(0.0001)
+            .updateMask(i.select('SummaryQA').lte(1))
+            .copyProperties(i, ['system:time_start']);
+  });
+var base = ndviAgu.filterDate('2001-01-01', '2024-01-01');
+var nMin = base.min(), nMax = base.max();
+var now  = ndviAgu.filterDate('2023-08-01', '2023-09-01').mean();
+var vci  = now.subtract(nMin).divide(nMax.subtract(nMin)).multiply(100).rename('VCI');
+
+// Anomali hujan terstandar 3 bulan (Juni–Agustus 2023) vs 1991–2020
+var chirps = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY');
+var jja = ee.ImageCollection(ee.List.sequence(1991, 2020).map(function(y) {
+  return chirps.filter(ee.Filter.calendarRange(y, y, 'year'))
+               .filter(ee.Filter.calendarRange(6, 8, 'month')).sum();
+}));
+var p2023 = chirps.filterDate('2023-06-01', '2023-09-01').sum();
+var spa = p2023.subtract(jja.mean()).divide(jja.reduce(ee.Reducer.stdDev()));
+var persenNormal = p2023.divide(jja.mean()).multiply(100);
+
+Map.addLayer(vci.clip(aoi), {min: 0, max: 100, palette: ['#a50026', '#fee08b', '#1a9850']}, 'VCI Agustus 2023');</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="banjir">
+  <h2>Banjir: melihat menembus awan dengan radar</h2>
+  <p class="sub">Saat banjir, langit hampir selalu mendung. Citra optik tidak berguna; yang dibutuhkan adalah radar Sentinel-1.</p>
+  <div class="cols">
+    <div class="prose">
+      <p><b>Sentinel-1</b> adalah satelit radar (SAR). Ia memancarkan gelombang mikronya sendiri dan merekam pantulannya, sehingga bisa bekerja siang-malam dan menembus awan.</p>
+      <p>Kuncinya ada pada <b>kekasaran permukaan</b>. Permukaan kasar (tanah, vegetasi, bangunan) memantulkan sebagian gelombang kembali ke satelit, sehingga terlihat terang. Permukaan air yang tenang bertindak seperti cermin: gelombang dipantulkan menjauh dan hampir tidak ada yang kembali, sehingga air terlihat <b>sangat gelap</b>.</p>
+      <p>Pendekatan yang andal adalah <b>deteksi perubahan</b>. Bandingkan citra <i>sebelum</i> banjir dengan citra <i>saat</i> banjir: piksel yang mendadak jauh lebih gelap kemungkinan besar tergenang. Cara ini lebih kuat daripada ambang tunggal, karena permukaan yang memang gelap (jalan aspal, pasir halus) tidak berubah.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 380 220" role="img" aria-label="Pantulan radar di air dan darat">
+        <rect x="160" y="10" width="40" height="18" fill="#4a5568" rx="3"/><text x="180" y="45" text-anchor="middle" font-size="11" class="mut">Sentinel-1</text>
+        <line x1="170" y1="28" x2="80" y2="160" stroke="#2b6cb0" stroke-width="2.5"/>
+        <line x1="190" y1="28" x2="280" y2="160" stroke="#2b6cb0" stroke-width="2.5"/>
+        <rect x="10" y="160" width="160" height="10" fill="#5a8fb0"/>
+        <line x1="80" y1="160" x2="10" y2="60" stroke="#2b6cb0" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="90" y="195" text-anchor="middle" font-size="12" font-weight="700">Air tenang: memantul menjauh</text>
+        <text x="90" y="212" text-anchor="middle" font-size="12">→ GELAP</text>
+        <path d="M200 160 l10 -8 l10 8 l10 -10 l10 10 l10 -7 l10 7 l10 -9 l10 9 l10 -6 l10 6 l10 -8 l10 8 l10 -5 l10 5" fill="#6b8e4e" stroke="#6b8e4e"/>
+        <g stroke="#2b6cb0" stroke-width="1.6"><line x1="280" y1="155" x2="250" y2="110"/><line x1="280" y1="155" x2="300" y2="115"/><line x1="280" y1="155" x2="200" y2="40"/></g>
+        <text x="290" y="195" text-anchor="middle" font-size="12" font-weight="700">Darat kasar: sebagian kembali</text>
+        <text x="290" y="212" text-anchor="middle" font-size="12">→ TERANG</text>
+      </svg>
+      <figcaption>Prinsip deteksi air dengan radar: air tenang memantulkan gelombang menjauhi satelit seperti cermin.</figcaption>
+    </figure>
+  </div>
+
+  <h3 id="banjir-langkah">Langkah-langkah (metode UN-SPIDER)</h3>
+  <div class="steps">
+    <div><b>Pilih citra sebelum & sesudah</b>Dari orbit yang sama: arah lintas (ascending/descending) dan nomor orbit relatif sama. Sudut pandang berbeda = perubahan palsu.</div>
+    <div><b>Kurangi speckle</b>Radar berbintik-bintik (speckle). Haluskan dengan filter median 30–50 m sebelum dibandingkan.</div>
+    <div><b>Hitung perubahan</b>Selisih dalam dB (sesudah − sebelum). Penurunan &gt; 3 dB adalah kandidat banjir.</div>
+    <div><b>Buang yang bukan banjir</b>Air permanen (JRC), lereng &gt; 5°, area tinggi di atas sungai (HAND &gt; 20 m), klaster sangat kecil.</div>
+    <div><b>Hitung dampak</b>Luas genangan, penduduk terpapar (Bab 5), sawah terdampak (WorldCover kelas 40).</div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><h4>Polarisasi VV atau VH?</h4><p>VH lebih sensitif terhadap air di sela vegetasi (sawah, kebun). VV lebih stabil saat ada angin yang membuat permukaan air beriak. Coba keduanya dan bandingkan.</p></div>
+    <div class="card"><h4>Banjir di perkotaan</h4><p>Di antara bangunan, gelombang radar memantul dua kali (dinding lalu air) dan kembali terang. Akibatnya air di kota sering tidak terlihat gelap, dan hasil SAR <b>meremehkan</b> banjir kota.</p></div>
+    <div class="card"><h4>Waktu lintas</h4><p>Sentinel-1 lewat tiap 6–12 hari. Banjir yang surut dalam 2 hari bisa terlewat. Kombinasikan dengan laporan kejadian (DIBI/InaRISK BNPB) dan data hujan ekstrem (IMERG).</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: deteksi banjir Sentinel-1 + penduduk terdampak <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var s1 = ee.ImageCollection('COPERNICUS/S1_GRD')
+  .filterBounds(aoi)
+  .filter(ee.Filter.eq('instrumentMode', 'IW'))
+  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VH'))
+  .filter(ee.Filter.eq('orbitProperties_pass', 'DESCENDING'))   // satu arah lintas
+  .select('VH');
+// Opsional: kunci ke satu orbit relatif
+// .filter(ee.Filter.eq('relativeOrbitNumber_start', 47))
+
+var sebelum = s1.filterDate('2024-10-01', '2024-11-15').median();
+var sesudah = s1.filterDate('2025-01-05', '2025-01-20').median();
+
+var halus = function(i) { return i.focalMedian(50, 'circle', 'meters'); };
+var selisih = halus(sesudah).subtract(halus(sebelum));   // dB; negatif = makin gelap
+var banjir  = selisih.lt(-3);
+
+// Buang yang bukan banjir
+var gsw   = ee.Image('JRC/GSW1_4/GlobalSurfaceWater').select('seasonality');
+var slope = ee.Terrain.slope(ee.Image('USGS/SRTMGL1_003'));
+var hand  = ee.Image('MERIT/Hydro/v1_0_1').select('hnd');
+banjir = banjir.updateMask(gsw.unmask(0).lt(10))   // bukan air permanen (≥ 10 bulan/tahun)
+               .updateMask(slope.lt(5))
+               .updateMask(hand.lt(20))
+               .selfMask();
+banjir = banjir.updateMask(banjir.connectedPixelCount(8).gte(8));   // buang bintik kecil
+
+// Luas genangan (km²)
+var luas = banjir.multiply(ee.Image.pixelArea()).divide(1e6)
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 10, maxPixels: 1e13});
+print('Luas genangan (km²)', luas);
+
+// Penduduk terdampak (WorldPop 2020)
+var pop = ee.ImageCollection('WorldPop/GP/100m/pop')
+  .filter(ee.Filter.eq('country', 'IDN')).filter(ee.Filter.eq('year', 2020)).first();
+var fraksi = banjir.unmask(0)
+  .reduceResolution({reducer: ee.Reducer.mean(), maxPixels: 1024})
+  .reproject(pop.projection());
+print('Penduduk terdampak', pop.multiply(fraksi).reduceRegion({
+  reducer: ee.Reducer.sum(), geometry: aoi, scale: 100, maxPixels: 1e13}));
+
+Map.addLayer(banjir, {palette: ['#2b6cb0']}, 'Genangan');</code></pre>
+  </details>
+  <div class="box info"><b>Data pendukung</b><p>Global Flood Database (<code>GLOBAL_FLOOD_DB/MODIS_EVENTS/V1</code>, kejadian banjir besar 2000–2018); InaRISK BNPB untuk peta indeks bahaya banjir resmi; DIBI BNPB untuk daftar kejadian.</p></div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="api">
+  <h2>Kebakaran hutan & lahan: api yang menyala dan bekas yang tersisa</h2>
+  <p class="sub">Dua jenis data yang sering tertukar: titik panas (hotspot) dan area terbakar (burned area).</p>
+  <div class="cols even">
+    <div class="card"><h4>🔥 Titik panas (hotspot / active fire)</h4>
+      <p>Piksel yang <b>saat satelit lewat</b> jauh lebih panas dari sekitarnya. Dideteksi dari band inframerah termal MODIS (1 km) dan VIIRS (375 m), beberapa kali sehari.</p>
+      <p>Bagus untuk: pemantauan harian, pola musiman, lokasi dan waktu api.</p>
+      <p>Tidak bisa: mengukur luas. Satu hotspot bisa berarti api kecil 50 m² atau kebakaran 1 km².</p>
+      <p><code>FIRMS</code> (MODIS) di Earth Engine; VIIRS dari situs NASA FIRMS atau SiPongi KLHK.</p></div>
+    <div class="card"><h4>⬛ Area terbakar (burned area)</h4>
+      <p>Bekas kebakaran: vegetasi hilang, tanah menghitam. Dipetakan <b>setelah</b> kejadian dengan membandingkan citra sebelum dan sesudah.</p>
+      <p>Bagus untuk: luas terbakar dan tingkat keparahan.</p>
+      <p>Tidak bisa: menunjukkan waktu pasti kebakaran (kecuali MCD64A1 yang memberi perkiraan hari).</p>
+      <p><code>MODIS/061/MCD64A1</code> (500 m, bulanan) atau dNBR dari Sentinel-2/Landsat (10–30 m).</p></div>
+  </div>
+
+  <h3 id="hotspot">Membaca data hotspot</h3>
+  <div class="grid3">
+    <div class="card"><h4>Tingkat kepercayaan</h4><p>Setiap hotspot punya nilai <i>confidence</i>. MODIS: 0–100; gunakan ≥ 80 untuk "tinggi". VIIRS: low/nominal/high; buang yang <i>low</i>.</p></div>
+    <div class="card"><h4>Bukan semua api adalah kebakaran</h4><p>Gas flare, cerobong industri, gunung api, dan atap seng yang sangat panas bisa terdeteksi. Buang titik yang muncul berulang di lokasi sama sepanjang tahun (sumber statis).</p></div>
+    <div class="card"><h4>Jumlah hotspot ≠ jumlah api</h4><p>Jumlah hotspot dipengaruhi berapa kali satelit lewat dan seberapa berawan atau berasap. Asap tebal bisa menyembunyikan api di bawahnya.</p></div>
+  </div>
+  <div class="box id"><b>Konteks Indonesia: kebakaran gambut</b><p>Di lahan gambut (Riau, Jambi, Sumatra Selatan, Kalimantan Tengah dan Barat), api bisa membara di bawah permukaan selama berminggu-minggu dengan suhu permukaan rendah dan tertutup asap. Api seperti ini sering <b>tidak terdeteksi</b> sebagai hotspot, dan luas terbakarnya diremehkan produk 500 m. Overlay dengan peta gambut KLHK atau BBSDLP, dan sebut keterbatasan ini di laporan. Puncak karhutla biasanya Agustus–Oktober, terutama tahun El Niño.</p></div>
+
+  <h3 id="dnbr">Tingkat keparahan dengan dNBR</h3>
+  <div class="cols">
+    <div class="prose">
+      <p><b>NBR (Normalized Burn Ratio)</b> memakai NIR (tinggi pada vegetasi sehat) dan SWIR2 (tinggi pada tanah terbakar dan arang):</p>
+      <div class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)<small>Sentinel-2: B8 & B12 · Landsat 8/9: SR_B5 & SR_B7</small></div>
+      <p>Setelah terbakar, NBR turun tajam. <b>dNBR</b> mengukur besarnya penurunan itu:</p>
+      <div class="formula">dNBR = NBR sebelum − NBR sesudah</div>
+      <p>Jendela waktunya harus pendek, beberapa minggu sebelum dan sesudah, karena vegetasi tropis cepat tumbuh kembali dan menutupi bekas bakar.</p>
+    </div>
+    <div>
+      <div class="tbl"><table>
+        <thead><tr><th>dNBR</th><th>Keparahan (USGS)</th></tr></thead>
+        <tbody>
+          <tr><td>&lt; 0,10</td><td>Tidak terbakar</td></tr>
+          <tr><td>0,10 – 0,27</td><td>Rendah</td></tr>
+          <tr><td>0,27 – 0,44</td><td>Sedang-rendah</td></tr>
+          <tr><td>0,44 – 0,66</td><td>Sedang-tinggi</td></tr>
+          <tr><td>&gt; 0,66</td><td>Tinggi</td></tr>
+        </tbody>
+      </table></div>
+      <p style="font-size:.88rem;color:var(--muted)">Ambang ini berasal dari ekosistem di luar tropis; gunakan sebagai panduan awal dan kalibrasi dengan data lapangan bila ada.</p>
+    </div>
+  </div>
+
+  <details class="code"><summary>Kode: hotspot FIRMS, area terbakar MCD64A1, dNBR <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// Hotspot MODIS FIRMS, kepercayaan tinggi, Agustus–Oktober 2023
+var firms = ee.ImageCollection('FIRMS')
+  .filterDate('2023-08-01', '2023-11-01')
+  .map(function(i) {
+    return i.select('T21').gt(0).updateMask(i.select('confidence').gte(80));
+  });
+var hariApi = firms.sum().rename('hari_api');     // jumlah hari ada hotspot per piksel 1 km
+
+// Area terbakar MODIS MCD64A1 (BurnDate > 0 = terbakar)
+var terbakar = ee.ImageCollection('MODIS/061/MCD64A1')
+  .filterDate('2023-01-01', '2024-01-01')
+  .select('BurnDate').max().gt(0).selfMask();
+var luasTerbakar = terbakar.multiply(ee.Image.pixelArea()).divide(1e6)
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 500, maxPixels: 1e13});
+
+// dNBR Sentinel-2 (s2clean dari Bab 1)
+function nbr(img) { return img.normalizedDifference(['B8', 'B12']); }
+var pre  = nbr(s2clean('2023-06-01', '2023-07-31').median());
+var post = nbr(s2clean('2023-11-01', '2023-12-31').median());
+var dnbr = pre.subtract(post).rename('dNBR');
+var parah = dnbr.gt(0.44).selfMask();
+
+Map.addLayer(dnbr.clip(aoi), {min: -0.1, max: 0.8,
+  palette: ['#1a9850', '#ffffbf', '#fdae61', '#d73027', '#67001f']}, 'dNBR');</code></pre>
+  </details>
+  <div class="box info"><b>Asap kebakaran</b><p>Kabut asap bisa dipantau dengan AOD MODIS (<code>MODIS/061/MCD19A2_GRANULES</code>) dan indeks aerosol Sentinel-5P. Dibahas di <a href="polusi.html">Bab 8</a>.</p></div>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 7</h4>
+    <ul>
+      <li>Kekeringan = penyimpangan dari normal; pilih indikator sesuai tahap (SPI/persen normal → VCI/VHI → air permukaan).</li>
+      <li>Banjir: Sentinel-1, orbit sama, kurangi speckle, deteksi perubahan, buang air permanen/lereng/HAND tinggi.</li>
+      <li>Hotspot = api aktif saat satelit lewat; area terbakar = bekas bakar; jangan menyamakan jumlah hotspot dengan luas.</li>
+      <li>dNBR untuk keparahan; jendela pendek; kebakaran gambut sering tidak terdeteksi.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: McKee et al. (1993) SPI; Kogan (1995) VCI/VHI; UN-SPIDER Recommended Practice: Flood Mapping with Sentinel-1; Giglio et al. (2016, 2018) MODIS active fire & MCD64A1; Key & Benson (2006) NBR/dNBR.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

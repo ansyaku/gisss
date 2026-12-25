@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 · Transportasi & aksesibilitas — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 9 · Mobilitas</div>
+    <h1>Transportasi & aksesibilitas</h1>
+    <p>Jalan, pelabuhan, dan bandara menentukan seberapa mudah orang menjangkau pasar, sekolah, dan rumah sakit. Data jaringan transportasi sebagian besar <b>bukan</b> dari citra satelit, melainkan data vektor hasil pemetaan. Dari situ kita bisa menghitung ukuran yang sangat berguna: waktu tempuh.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Memilih sumber data jaringan jalan</li>
+      <li>Menjelaskan konsep friction surface</li>
+      <li>Menghitung waktu tempuh ke kota, faskes, atau pelabuhan</li>
+      <li>Menghindari jebakan jarak garis lurus</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="jalan">
+  <h2>Data jaringan jalan</h2>
+  <p class="sub">Tiga sumber utama, dengan trade-off antara kelengkapan, konsistensi, dan status resmi.</p>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">paling lengkap</span><h4>OpenStreetMap (OSM)</h4>
+      <p>Peta jalan hasil kontribusi relawan dan perusahaan. Kelas jalan ditandai dengan tag <code>highway</code>: <code>motorway</code> (tol), <code>trunk</code>, <code>primary</code>, <code>secondary</code>, <code>tertiary</code>, <code>residential</code>, <code>track</code>.</p>
+      <p>Unduh: Geofabrik (Indonesia per pulau), HOT Export Tool (per area), atau Python <code>osmnx</code>.</p>
+      <div class="meta">Kelengkapan sangat bervariasi: Jawa dan kota besar baik, Papua dan Maluku masih banyak celah. Catat tanggal unduhan.</div></div>
+    <div class="card"><h4>Data resmi BIG & PUPR</h4>
+      <p>Peta Rupa Bumi Indonesia (Ina-Geoportal) dan data jalan Bina Marga PUPR: status jalan (nasional, provinsi, kabupaten) dan kondisi (baik, rusak).</p>
+      <div class="meta">Sumber resmi untuk laporan kebijakan; pembaruan tidak secepat OSM.</div></div>
+    <div class="card"><h4>GRIP (Global Roads Inventory)</h4>
+      <p>Jaringan jalan global hasil harmonisasi berbagai sumber, dengan kelas jalan yang konsisten antarnegara. Versi 2018.</p>
+      <div class="meta">Cocok untuk perbandingan antarnegara; untuk Indonesia, OSM terbaru biasanya lebih lengkap.</div></div>
+  </div>
+  <div class="box info"><b>Ukuran sederhana dari jaringan jalan</b>
+    <p><b>Kepadatan jalan</b> = panjang jalan (km) ÷ luas wilayah (km²), atau per 1.000 penduduk. Pisahkan per kelas jalan: kepadatan jalan tol dan jalan desa menceritakan hal yang berbeda.</p>
+    <p>Untuk analisis jaringan nasional (panjang jalan, routing), Python (<code>osmnx</code>, <code>geopandas</code>) atau PostGIS biasanya lebih cepat daripada Earth Engine.</p>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="akses">
+  <h2>Aksesibilitas: dari jarak ke waktu tempuh</h2>
+  <p class="sub">Jarak garis lurus sering menyesatkan, terutama di negara kepulauan dan bergunung.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Dua desa sama-sama berjarak 20 km dari rumah sakit. Desa A terhubung jalan nasional, jadi 25 menit. Desa B harus melewati bukit tanpa jalan aspal, jadi 3 jam. Jarak garis lurus (<i>Euclidean</i>) menganggap keduanya sama.</p>
+      <p>Solusinya adalah <b>friction surface</b>: raster di mana setiap piksel berisi "biaya" untuk melintasinya, dalam satuan <b>menit per meter</b>. Piksel jalan tol punya biaya kecil (cepat), piksel hutan atau rawa punya biaya besar (lambat), dan biaya naik di lereng curam.</p>
+      <p>Dari friction surface, algoritma <b>cumulative cost</b> menghitung waktu tempuh minimum dari setiap piksel ke tujuan terdekat, dengan memilih jalur termurah. Hasilnya peta "berapa menit dari sini ke rumah sakit terdekat".</p>
+    </div>
+    <div class="box key"><b>Produk siap pakai (Malaria Atlas Project, Oxford)</b>
+      <ul>
+        <li><code>Oxford/MAP/accessibility_to_cities_2015_v1_0</code>: menit ke kota ≥ 50.000 jiwa.</li>
+        <li><code>Oxford/MAP/accessibility_to_healthcare_2019</code>: menit ke faskes, kendaraan bermotor (<code>accessibility</code>) dan jalan kaki (<code>accessibility_walking_only</code>).</li>
+        <li><code>Oxford/MAP/friction_surface_2019</code>: friction surface untuk menghitung waktu tempuh ke tujuanmu sendiri.</li>
+      </ul>
+      <p>Resolusi ~1 km.</p>
+    </div>
+  </div>
+
+  <h3 id="akses-setting">Yang perlu diperhatikan</h3>
+  <div class="grid3">
+    <div class="card"><h4>Umur data</h4><p>Friction surface MAP berbasis data jalan sekitar 2019. Jalan tol baru (Trans-Jawa yang tersambung, ruas Trans-Sumatra) mungkin belum masuk. Untuk evaluasi infrastruktur baru, buat friction surface sendiri dari OSM terbaru.</p></div>
+    <div class="card"><h4>Moda laut & udara</h4><p>Friction surface global tidak memodelkan jadwal kapal atau pesawat. Di Indonesia timur, aksesibilitas antarpulau ditentukan rute dan frekuensi kapal perintis/Pelni, jadi perlu data tambahan (Bab 10).</p></div>
+    <div class="card"><h4>Tertimbang penduduk</h4><p>Rata-rata waktu tempuh per kabupaten sebaiknya ditimbang penduduk: <code>Σ(waktu × penduduk) ÷ Σ penduduk</code>. Kalau tidak, hutan kosong yang jauh ikut menaikkan rata-rata.</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: waktu tempuh ke faskes, ke pelabuhan, tertimbang penduduk <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var kab = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM0_NAME', 'Indonesia'));
+
+// 1) Waktu tempuh ke faskes (produk siap pakai)
+var aksesFaskes = ee.Image('Oxford/MAP/accessibility_to_healthcare_2019')
+  .select('accessibility');                       // menit, kendaraan bermotor
+
+// 2) Waktu tempuh ke tujuanmu sendiri (misalnya pelabuhan)
+var pelabuhan = ee.FeatureCollection([
+  ee.Feature(ee.Geometry.Point([106.88, -6.10]), {nama: 'Tanjung Priok'}),
+  ee.Feature(ee.Geometry.Point([112.73, -7.20]), {nama: 'Tanjung Perak'})
+]);
+var friction = ee.Image('Oxford/MAP/friction_surface_2019').select('friction'); // menit/meter
+var sumber = ee.Image().toByte().paint(pelabuhan, 1);
+var menitKePelabuhan = friction.cumulativeCost({
+  source: sumber, maxDistance: 500 * 1000         // meter
+}).rename('menit_ke_pelabuhan');
+
+// 3) Rata-rata waktu tempuh tertimbang penduduk, per kabupaten
+var pop = ee.ImageCollection('WorldPop/GP/100m/pop')
+  .filter(ee.Filter.eq('country', 'IDN')).filter(ee.Filter.eq('year', 2020)).first();
+var popKm = pop.reduceResolution({reducer: ee.Reducer.sum(), maxPixels: 1024})
+               .reproject(aksesFaskes.projection());   // penduduk per piksel ~1 km
+var tertimbang = aksesFaskes.multiply(popKm).rename('wt').addBands(popKm.rename('pop'))
+  .reduceRegions({collection: kab, reducer: ee.Reducer.sum(), scale: 927.67, tileScale: 4})
+  .map(function(f) {
+    return f.set('menit_rata2', ee.Number(f.get('wt')).divide(f.get('pop')));
+  });
+Export.table.toDrive({collection: tertimbang, description: 'akses_faskes_kab', fileFormat: 'CSV'});</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="proksi">
+  <h2>Proksi aktivitas transportasi dari satelit</h2>
+  <p class="sub">Satelit tidak bisa menghitung kendaraan di jalan (kecuali citra sub-meter berbayar), tapi bisa menangkap jejak tidak langsungnya.</p>
+  <div class="grid3">
+    <div class="card"><h4>NO₂ di koridor jalan</h4><p>Emisi kendaraan menaikkan NO₂ di sepanjang jalan tol dan kota. Bisa dipakai untuk tren relatif, misalnya sebelum vs sesudah jalan tol dibuka, dengan wilayah pembanding. Tidak bisa memisahkan kendaraan dari industri. Lihat <a href="polusi.html">Bab 8</a>.</p></div>
+    <div class="card"><h4>Lampu malam di simpul transportasi</h4><p>Pelabuhan, bandara, dan rest area terlihat terang. Pertumbuhan cahaya di sekitar simpul baru bisa menandai aktivitas ekonomi yang tumbuh. Lihat <a href="lampu-malam.html">Bab 4</a>.</p></div>
+    <div class="card"><h4>Fasilitas transportasi</h4><p>Lokasi bandara, pelabuhan, dan stasiun dari OSM (<code>aeroway=aerodrome</code>, <code>harbour</code>, <code>railway=station</code>) atau OurAirports. Lengkapi atribut kelas dan kapasitas dari data Kemenhub.</p></div>
+  </div>
+  <div class="box info"><b>Pergerakan kendaraan sebenarnya</b><p>Untuk posisi dan pergerakan kapal, pesawat, dan kereta, sumbernya transponder, bukan citra satelit. Ini dibahas lengkap di <a href="pergerakan.html">Bab 10</a>.</p></div>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 9</h4>
+    <ul>
+      <li>Jaringan jalan: OSM (paling lengkap, kualitas bervariasi), BIG/PUPR (resmi), GRIP (konsisten global).</li>
+      <li>Gunakan waktu tempuh (friction surface + cumulative cost), bukan jarak garis lurus.</li>
+      <li>Rata-rata waktu tempuh wilayah ditimbang penduduk.</li>
+      <li>Perhatikan umur data jalan dan moda laut/udara di Indonesia timur.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: Weiss et al. (2018) accessibility to cities; Weiss et al. (2020) accessibility to healthcare; Meijer et al. (2018) GRIP; OpenStreetMap contributors.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

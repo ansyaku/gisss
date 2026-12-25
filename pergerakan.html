@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Pergerakan kapal, pesawat & kereta — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 10 · Mobilitas</div>
+    <h1>Pergerakan kapal, pesawat & kereta</h1>
+    <p>Data pergerakan kendaraan tidak berasal dari citra satelit. Sumbernya sinyal yang dipancarkan kendaraan itu sendiri: <b>AIS</b> untuk kapal dan <b>ADS-B</b> untuk pesawat. Sinyal ini ditangkap oleh jaringan receiver lalu disediakan lewat API, termasuk arsip historisnya. Untuk kereta di Indonesia, situasinya berbeda.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Menjelaskan cara kerja AIS dan ADS-B beserta celahnya</li>
+      <li>Memilih API kapal dan pesawat yang gratis untuk riset</li>
+      <li>Mengambil data dengan Python (GFW, PortWatch, OpenSky)</li>
+      <li>Memahami status data KRL dan kereta antarkota</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="cara">
+  <h2>Cara kerja: kendaraan yang "melaporkan diri"</h2>
+  <p class="sub">Kapal dan pesawat terus menyiarkan posisinya, dan siapa pun dengan antena bisa menangkapnya.</p>
+  <div class="cols">
+    <div class="prose">
+      <p><b>AIS (Automatic Identification System)</b>: transponder di kapal menyiarkan identitas (nomor MMSI, nama, jenis kapal), posisi GPS, kecepatan, haluan, dan tujuan setiap beberapa detik sampai menit. Awalnya dibuat untuk mencegah tabrakan antarkapal.</p>
+      <p><b>ADS-B (Automatic Dependent Surveillance–Broadcast)</b>: transponder di pesawat menyiarkan kode pesawat (ICAO 24-bit), nomor penerbangan, posisi, ketinggian, dan kecepatan sekitar sekali per detik.</p>
+      <p>Sinyal ini ditangkap oleh:</p>
+      <ul>
+        <li><b>Receiver darat</b>: jangkauan ~40–70 km dari pantai untuk AIS, ~300–400 km untuk ADS-B pesawat di ketinggian jelajah. Banyak dipasang relawan.</li>
+        <li><b>Receiver satelit</b>: menjangkau laut lepas, biasanya data berbayar.</li>
+      </ul>
+      <p>Penyedia data mengumpulkan sinyal dari ribuan receiver, membersihkannya, lalu menyediakannya lewat API.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 380 240" role="img" aria-label="Cara kerja AIS dan ADS-B">
+        <path d="M10 190 Q190 175 370 190 L370 235 L10 235 Z" fill="#5a8fb0" opacity=".4"/>
+        <path d="M60 182 l50 0 l-8 12 l-34 0 z" fill="#4a5568"/><rect x="78" y="168" width="12" height="14" fill="#4a5568"/>
+        <path d="M250 60 l50 -6 l8 4 l-50 8 z M270 56 l-6 -14 l8 0 l10 13 z" fill="#4a5568"/>
+        <rect x="320" y="150" width="6" height="40" fill="#555"/><path d="M313 150 l20 0 l-10 -14 z" fill="#555"/>
+        <text x="323" y="215" text-anchor="middle" font-size="11">receiver darat</text>
+        <g fill="none" stroke="#2b6cb0" stroke-width="1.6" stroke-dasharray="4 3">
+          <path d="M95 165 Q200 120 318 150"/><path d="M285 70 Q320 100 323 140"/>
+        </g>
+        <text x="85" y="215" text-anchor="middle" font-size="12" font-weight="700">Kapal: AIS</text>
+        <text x="270" y="35" text-anchor="middle" font-size="12" font-weight="700">Pesawat: ADS-B</text>
+        <rect x="150" y="10" width="34" height="14" rx="3" fill="#718096"/><text x="167" y="40" text-anchor="middle" font-size="10" class="mut">satelit AIS</text>
+        <path d="M95 165 L167 26" fill="none" stroke="#c05621" stroke-width="1.4" stroke-dasharray="3 3"/>
+      </svg>
+      <figcaption>Kapal dan pesawat menyiarkan posisinya; receiver darat (dan satelit, untuk laut lepas) menangkap sinyal tersebut.</figcaption>
+    </figure>
+  </div>
+  <div class="box warn"><b>Celah yang perlu diingat sejak awal</b>
+    <ul>
+      <li><b>Tidak semua kapal punya AIS.</b> Wajib untuk kapal SOLAS (umumnya ≥ 300 GT pelayaran internasional) dan sebagian kapal domestik. Kapal nelayan kecil dan kapal rakyat sering tanpa AIS, atau mematikannya.</li>
+      <li><b>Cakupan receiver tidak merata.</b> Di Jawa, Bali, dan Sumatra cukup baik; di Papua, Maluku, dan laut lepas tipis. Data hilang ≠ tidak ada kendaraan.</li>
+      <li><b>Data mentah kotor.</b> Nomor MMSI salah, posisi melompat, jenis kapal salah diisi. Perlu pembersihan.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="kapal">
+  <h2>🚢 Kapal</h2>
+  <p class="sub">Untuk riset di Indonesia, dua sumber gratis sudah mencakup sebagian besar kebutuhan.</p>
+  <div class="grid2">
+    <div class="card pick"><span class="badge">utama</span><h4>Global Fishing Watch API</h4>
+      <p>Lembaga nirlaba yang mengolah miliaran pesan AIS sejak 2012. Lewat API (gratis untuk non-komersial, daftar token), tersedia:</p>
+      <ul>
+        <li><b>Pencarian kapal</b>: identitas, bendera, jenis, riwayat nama.</li>
+        <li><b>Events</b>: kunjungan pelabuhan, pertemuan antarkapal di laut (indikasi transshipment), <i>loitering</i>, AIS dimatikan (gap), aktivitas menangkap ikan.</li>
+        <li><b>4Wings</b>: grid jam kehadiran kapal atau upaya penangkapan per area dan waktu.</li>
+        <li><b>Deteksi SAR</b>: kapal yang terlihat di radar Sentinel-1, termasuk yang tidak memancarkan AIS.</li>
+      </ul>
+      <div class="meta"><b>Khusus Indonesia:</b> pemerintah membuka data VMS (sistem pemantauan kapal perikanan KKP) melalui GFW, sehingga kapal ikan Indonesia yang tidak ber-AIS pun banyak yang tercatat.</div></div>
+    <div class="card pick"><span class="badge">untuk ekonomi</span><h4>IMF PortWatch</h4>
+      <p>Dibangun IMF dan Universitas Oxford dari data AIS UN Global Platform. Data <b>harian sejak 2019</b> per pelabuhan:</p>
+      <ul>
+        <li>jumlah kapal singgah (<i>port calls</i>) per jenis kapal,</li>
+        <li>perkiraan volume impor dan ekspor (ton),</li>
+        <li>lalu lintas di <i>chokepoint</i> seperti Selat Malaka, Selat Lombok, Selat Sunda.</li>
+      </ul>
+      <p>Gratis, tersedia sebagai CSV dan ArcGIS REST API.</p>
+      <div class="meta">Sudah diagregasi, jadi langsung bisa dipakai untuk analisis perdagangan dan dampak gangguan pelabuhan.</div></div>
+  </div>
+  <h3 id="kapal-lain">Sumber lain</h3>
+  <div class="grid4">
+    <div class="card"><h4>aisstream.io</h4><p>AIS global <i>real-time</i> lewat websocket, gratis. Tidak ada arsip, tapi bisa direkam sendiri untuk membangun data historis mulai sekarang.</p></div>
+    <div class="card"><h4>UN Global Platform</h4><p>AIS global lengkap sejak 2015 untuk lembaga statistik. BPS termasuk anggotanya, jadi aksesnya lewat jalur kerja sama.</p></div>
+    <div class="card"><h4>Global Ship Density</h4><p>Raster kepadatan lintasan kapal per jenis, 2015–2021 (World Bank/IMF). Bagus untuk peta jalur pelayaran.</p></div>
+    <div class="card"><h4>Berbayar</h4><p>MarineTraffic/Kpler, Spire Maritime, VesselFinder: lintasan lengkap dengan AIS satelit, ETA, dan data kapal detail.</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: GFW (kunjungan pelabuhan), PortWatch (kapal singgah), aisstream (rekam live) <span class="lang">Python</span></summary>
+<pre><code class="py"># pip install requests pandas websockets
+import os, json, requests, pandas as pd
+
+# ── 1) Global Fishing Watch: cari kapal, lalu kunjungan pelabuhannya ──
+GFW = "https://gateway.api.globalfishingwatch.org/v3"
+H = {"Authorization": f"Bearer {os.environ['GFW_TOKEN']}"}   # token dari globalfishingwatch.org/our-apis
+
+cari = requests.get(f"{GFW}/vessels/search", headers=H, params={
+    "query": "KM KELUD",
+    "datasets[0]": "public-global-vessel-identity:latest",
+}).json()
+vessel_id = cari["entries"][0]["selfReportedInfo"][0]["id"]
+
+ev = requests.get(f"{GFW}/events", headers=H, params={
+    "datasets[0]": "public-global-port-visits-events:latest",
+    "vessels[0]": vessel_id,
+    "start-date": "2024-01-01", "end-date": "2024-12-31",
+    "limit": 100, "offset": 0,
+}).json()
+kunjungan = pd.json_normalize(ev["entries"])
+
+# ── 2) IMF PortWatch: kapal singgah harian pelabuhan Indonesia ──
+# Salin URL FeatureServer "Daily Port Activity" dari halaman Data PortWatch.
+PW = ("https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/"
+      "Daily_Ports_Data/FeatureServer/0/query")
+baris, off = [], 0
+while True:
+    r = requests.get(PW, params={"where": "ISO3='IDN'", "outFields": "*", "f": "json",
+                                 "resultOffset": off, "resultRecordCount": 2000}).json()
+    fitur = r.get("features", [])
+    baris += [f["attributes"] for f in fitur]
+    if not r.get("exceededTransferLimit"):
+        break
+    off += len(fitur)
+pelabuhan = pd.DataFrame(baris)   # portname, date, portcalls, import, export, ...
+
+# ── 3) aisstream.io: rekam AIS live perairan Indonesia ke file ──
+import asyncio, websockets
+
+async def rekam():
+    async with websockets.connect("wss://stream.aisstream.io/v0/stream") as ws:
+        await ws.send(json.dumps({
+            "APIKey": os.environ["AIS_KEY"],
+            "BoundingBoxes": [[[-11.5, 94.5], [6.5, 141.5]]],   # [lat, lon] Indonesia
+            "FilterMessageTypes": ["PositionReport"],
+        }))
+        with open("ais_idn.jsonl", "a") as f:
+            async for msg in ws:
+                f.write(msg.decode() if isinstance(msg, bytes) else msg)
+                f.write("\n")
+
+# asyncio.run(rekam())</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="pesawat">
+  <h2>✈️ Pesawat</h2>
+  <p class="sub">Data ADS-B global dikumpulkan jaringan receiver relawan; beberapa membuka arsipnya untuk riset.</p>
+  <div class="grid2">
+    <div class="card pick"><span class="badge">utama untuk riset</span><h4>OpenSky Network</h4>
+      <p>Jaringan riset nirlaba berbasis di Swiss. REST API gratis (perlu akun, autentikasi OAuth2):</p>
+      <ul>
+        <li><code>/flights/departure</code> dan <code>/flights/arrival</code>: penerbangan per bandara dalam rentang waktu (data hari sebelumnya ke belakang),</li>
+        <li><code>/flights/aircraft</code>: riwayat penerbangan satu pesawat,</li>
+        <li><code>/tracks</code>: lintasan satu penerbangan; <code>/states/all</code>: posisi saat ini.</li>
+      </ul>
+      <p>Arsip lengkap (semua pesan sejak 2013) tersedia lewat database Trino untuk peneliti akademik/pemerintah, dengan pengajuan akses.</p>
+      <div class="meta">Rentang waktu per query dibatasi beberapa hari; untuk periode panjang, lakukan loop.</div></div>
+    <div class="card"><h4>adsb.lol</h4>
+      <p>Jaringan terbuka dengan lisensi ODbL. API live (<code>api.adsb.lol/v2/...</code>) dan <b>arsip harian</b> lengkap yang dirilis di GitHub (<code>adsblol/globe_history_*</code>).</p>
+      <div class="meta">Arsipnya besar (puluhan GB per hari). Filter bounding box Indonesia saat memproses.</div></div>
+    <div class="card"><h4>Lainnya</h4>
+      <p><b>ADS-B Exchange</b>: sampel historis gratis (hari pertama tiap bulan), selebihnya berbayar. <b>airplanes.live</b>: live gratis untuk non-komersial. <b>FlightAware AeroAPI</b> dan <b>Flightradar24 API</b>: berbayar, paling rapi untuk rute, jadwal, dan keterlambatan.</p></div>
+    <div class="card"><h4>Data resmi: BPS & Kemenhub</h4>
+      <p>Jumlah penumpang, barang, dan pergerakan pesawat per bandara per bulan. Bukan lintasan, tapi resmi, dan wajib dipakai untuk memvalidasi total dari data ADS-B.</p></div>
+  </div>
+  <div class="box info"><b>Kode bandara ICAO</b><p>API memakai kode ICAO 4 huruf, bukan IATA 3 huruf. Contoh: WIII (Soekarno-Hatta, CGK), WARR (Juanda, SUB), WADD (Ngurah Rai, DPS), WAAA (Sultan Hasanuddin, UPG), WIMM (Kualanamu, KNO). Daftar lengkap ada di OurAirports (CSV gratis).</p></div>
+  <div class="box warn"><b>Bandara asal/tujuan bisa kosong</b><p>OpenSky menebak bandara asal dan tujuan dari awal dan akhir lintasan. Kalau cakupan receiver buruk (pesawat baru terlihat di udara), kolom bandara bisa kosong atau salah. Bandingkan total bulanan per bandara dengan data BPS.</p></div>
+
+  <details class="code"><summary>Kode: OpenSky (keberangkatan dari WIII), adsb.lol (live) <span class="lang">Python</span></summary>
+<pre><code class="py">import os, requests, pandas as pd
+
+# ── 1) OpenSky: token OAuth2 (client credentials dari akun OpenSky) ──
+tok = requests.post(
+    "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token",
+    data={"grant_type": "client_credentials",
+          "client_id": os.environ["OSKY_ID"],
+          "client_secret": os.environ["OSKY_SECRET"]},
+).json()["access_token"]
+H = {"Authorization": f"Bearer {tok}"}
+
+# Keberangkatan dari Soekarno-Hatta, Desember 2024, dipotong per 2 hari
+semua = []
+mulai = pd.Timestamp("2024-12-01", tz="UTC")
+while mulai < pd.Timestamp("2025-01-01", tz="UTC"):
+    akhir = mulai + pd.Timedelta(days=2)
+    r = requests.get("https://opensky-network.org/api/flights/departure", headers=H,
+                     params={"airport": "WIII",
+                             "begin": int(mulai.timestamp()), "end": int(akhir.timestamp())})
+    if r.status_code == 200:
+        semua += r.json()
+    mulai = akhir
+
+penerbangan = pd.DataFrame(semua)
+# kolom: icao24, callsign, estDepartureAirport, estArrivalAirport, firstSeen, lastSeen
+rute = penerbangan.groupby("estArrivalAirport").size().sort_values(ascending=False)
+print(rute.head(15))
+
+# ── 2) adsb.lol: pesawat dalam radius 100 nm dari Jakarta saat ini ──
+live = requests.get("https://api.adsb.lol/v2/lat/-6.2/lon/106.8/dist/100").json()["ac"]
+print(len(live), "pesawat terlihat")</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="kereta">
+  <h2>🚆 Kereta: KRL dan kereta antarkota Jawa</h2>
+  <p class="sub">Berbeda dengan kapal dan pesawat, kereta tidak menyiarkan posisinya ke publik, dan operatornya belum membuka data posisi.</p>
+  <div class="cols">
+    <div class="prose">
+      <p><b>Posisi real-time:</b> aplikasi resmi (<b>C-Access</b> untuk KRL, <b>Access by KAI</b> untuk kereta antarkota) menampilkan jadwal dan posisi kereta. Tapi KAI dan KAI Commuter <b>tidak menyediakan API publik</b>, GTFS-Realtime, maupun arsip historis posisi. Sejauh pengecekan kami, belum ada di portal data terbuka mana pun.</p>
+      <p><b>Yang tersedia:</b></p>
+      <ul>
+        <li><b>Jadwal KRL</b> (Jabodetabek dan Yogyakarta–Solo): proyek open source <code>comuline/api</code> di GitHub mengambil jadwal dari situs resmi KAI setiap hari. Ini jadwal, bukan posisi aktual, dan sifatnya tidak resmi.</li>
+        <li><b>Jadwal antarkota</b>: dari GAPEKA (Grafik Perjalanan Kereta Api) dan situs/aplikasi KAI. Perlu disusun manual menjadi tabel.</li>
+        <li><b>Jaringan rel & stasiun</b>: OpenStreetMap (<code>railway=rail</code>, <code>railway=station</code>) dan peta BIG.</li>
+        <li><b>Penumpang & barang</b>: statistik bulanan BPS (Jabodetabek, Jawa non-Jabodetabek, Sumatra) dan laporan tahunan KAI.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="box key"><b>Pendekatan yang realistis</b>
+        <ol>
+          <li>Bangun GTFS sendiri: jadwal (comuline untuk KRL, GAPEKA/KAI untuk antarkota) + geometri rel dari OSM.</li>
+          <li>Estimasi posisi kereta dengan interpolasi antarstasiun berdasarkan jadwal.</li>
+          <li>Untuk analisis kapasitas atau permintaan, pakai data penumpang BPS.</li>
+          <li>Posisi aktual hanya bisa didapat lewat kerja sama resmi dengan KAI / KAI Commuter.</li>
+        </ol>
+      </div>
+      <div class="box bad"><b>Hindari scraping endpoint internal aplikasi</b><p>Endpoint yang dipakai aplikasi tidak terdokumentasi, bisa berubah sewaktu-waktu, dan berisiko melanggar ketentuan layanan.</p></div>
+      <div class="box info"><b>Pembanding: Transjakarta punya GTFS resmi</b><p>File GTFS statis resmi (rute, halte, jadwal) tersedia di <code>gtfs.transjakarta.co.id/files/file_gtfs.zip</code> dan terdaftar di Mobility Database dan Transitland. Bisa dipakai untuk analisis aksesibilitas angkutan umum Jakarta.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="olah">
+  <h2>Mengolah data pergerakan</h2>
+  <p class="sub">Dari jutaan titik posisi menjadi indikator yang bermakna.</p>
+  <div class="grid3">
+    <div class="card"><h4>Mulai dari data agregat</h4><p>Untuk pertanyaan ekonomi, data yang sudah diagregasi jauh lebih mudah dan andal: kapal singgah per pelabuhan (PortWatch), jam kehadiran kapal per grid (GFW 4Wings), penerbangan per bandara/rute (OpenSky). Lintasan mentah baru diperlukan untuk pertanyaan tentang rute atau perilaku.</p></div>
+    <div class="card"><h4>Bersihkan AIS</h4><p>Buang MMSI tidak valid (bukan 9 digit, atau 000000000/123456789), lompatan posisi yang menyiratkan kecepatan &gt; 50 knot, dan pesan duplikat. Jenis dan tujuan kapal diisi manual oleh awak, jadi sering salah.</p></div>
+    <div class="card"><h4>Zona waktu</h4><p>Semua API memakai UTC, biasanya dalam Unix timestamp (detik sejak 1970). Konversi ke WIB (+7), WITA (+8), atau WIT (+9) sebelum analisis harian atau per jam.</p></div>
+    <div class="card"><h4>Validasi</h4><p>Bandingkan total bulanan dengan data resmi (BPS, Kemenhub, Pelindo). Selisih besar biasanya menandakan celah cakupan receiver.</p></div>
+    <div class="card"><h4>Lisensi & sitasi</h4><p>GFW, OpenSky, dan adsb.lol untuk non-komersial atau dengan atribusi. Cantumkan sitasi sesuai ketentuan masing-masing di publikasi.</p></div>
+    <div class="card"><h4>Simpan token dengan aman</h4><p>Simpan API key di variabel lingkungan atau file <code>.env</code> yang tidak ikut di-commit, jangan ditulis langsung di kode.</p></div>
+  </div>
+  <div class="box warn"><b>Cek dokumentasi terbaru</b><p>Nama dataset GFW (<code>...:latest</code>), URL layanan PortWatch, dan batas query OpenSky bisa berubah. Cek dokumentasi resmi masing-masing sebelum menjalankan skrip di atas.</p></div>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 10</h4>
+    <ul>
+      <li>AIS (kapal) dan ADS-B (pesawat) = siaran posisi dari kendaraan, ditangkap receiver darat/satelit.</li>
+      <li>Kapal: Global Fishing Watch (events, VMS Indonesia) + IMF PortWatch (kapal singgah harian).</li>
+      <li>Pesawat: OpenSky (REST + arsip riset) + adsb.lol (arsip terbuka); validasi dengan BPS.</li>
+      <li>Kereta: tidak ada API posisi publik; jadwal (comuline, GAPEKA) + rel OSM untuk estimasi.</li>
+      <li>Kapal kecil tanpa AIS dan celah receiver di Indonesia timur harus disebut sebagai keterbatasan.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: Global Fishing Watch API docs; IMF PortWatch (Arslanalp, Koepke & Verschuur); Schäfer et al. (2014) OpenSky Network; comuline/api (GitHub); Transjakarta GTFS (Mobility Database).</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · Agregasi ke wilayah & checklist — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 11 · Penutup</div>
+    <h1>Agregasi ke wilayah, kesalahan umum & checklist</h1>
+    <p>Hampir semua analisis berakhir di tabel: satu baris per kabupaten atau kecamatan. Langkah terakhir ini menentukan angka yang akhirnya kamu laporkan. Bab ini merangkum cara melakukannya dengan benar, kesalahan yang paling sering terjadi, dan referensi semua dataset.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Memilih reducer dan <code>scale</code> yang benar per variabel</li>
+      <li>Mengekspor tabel dan raster dengan rapi</li>
+      <li>Memeriksa hasil dengan checklist</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="zonal">
+  <h2>Statistik zonal: dari raster ke tabel</h2>
+  <p class="sub">Statistik zonal = meringkas semua piksel di dalam setiap poligon wilayah menjadi satu atau beberapa angka.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Di Earth Engine, ini dilakukan dengan <code>reduceRegions</code> (banyak wilayah sekaligus) atau <code>reduceRegion</code> (satu wilayah). Tiga keputusan yang harus dibuat:</p>
+      <ol>
+        <li><b>Reducer</b>: bagaimana piksel digabung. <code>mean</code> untuk besaran intensif (NDVI, suhu, hujan rata-rata area), <code>sum</code> untuk besaran ekstensif (penduduk, luas, Sum of Lights), <code>median</code>/<code>percentile</code> bila banyak outlier, <code>count</code> untuk jumlah piksel valid.</li>
+        <li><b>Scale</b>: resolusi saat menghitung. Gunakan resolusi asli data. Skala lebih kasar membuat Earth Engine mengambil sampel piksel, bukan menghitung semua.</li>
+        <li><b>Batas wilayah</b>: versi dan tahunnya harus sesuai data (pemekaran wilayah). Simpan kode wilayah BPS di setiap fitur, supaya hasil bisa digabung dengan data lain tanpa masalah ejaan nama.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="box key"><b>Intensif vs ekstensif</b><p><b>Intensif</b> (tidak bergantung luas): NDVI, suhu, curah hujan, kerapatan → rata-rata.<br><b>Ekstensif</b> (bertambah dengan luas): jumlah penduduk, luas sawah, total cahaya → jumlah.</p></div>
+      <div class="box info"><b>Piksel di tepi batas</b><p>Earth Engine menghitung piksel yang pusatnya berada di dalam poligon. Untuk wilayah kecil dan data kasar (misalnya kota dengan CHIRPS 5,5 km), turunkan <code>scale</code> (misalnya 1000 m) agar piksel parsial terwakili secara proporsional. Nilai tetap sama, hanya sampelnya lebih halus.</p></div>
+    </div>
+  </div>
+
+  <h3 id="tabel-reducer">Panduan cepat reducer & scale</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Variabel</th><th>Reducer</th><th><code>scale</code> (m)</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td>NDVI / NDBI / MNDWI (Sentinel-2)</td><td>mean atau median; % piksel di atas ambang</td><td>10 (NDVI), 20 (NDBI, MNDWI)</td><td>Mask awan & air dulu; laporkan % piksel valid</td></tr>
+      <tr><td>Indeks (Landsat)</td><td>mean / median</td><td>30</td><td></td></tr>
+      <tr><td>Luas terbangun / air / terbakar / banjir</td><td>sum dari <code>mask × pixelArea</code></td><td>10–30 (500 untuk MCD64A1)</td><td>Hasil m² → ÷ 1e6 = km²</td></tr>
+      <tr><td>Curah hujan</td><td>mean (rata-rata area)</td><td>5566 (CHIRPS), 11132 (IMERG/ERA5)</td><td>Wilayah kecil: scale lebih kecil</td></tr>
+      <tr><td>Suhu (MODIS LST)</td><td>mean + count</td><td>1000</td><td>Sertakan jumlah observasi</td></tr>
+      <tr><td>Lampu malam</td><td>sum (SOL), mean (intensitas)</td><td>463,83</td><td>Batasi ke daratan</td></tr>
+      <tr><td>Penduduk</td><td><b>sum</b></td><td>~92,77 (WorldPop), 100 (GHSL)</td><td>Jangan mean, jangan scale besar</td></tr>
+      <tr><td>Ketinggian</td><td>mean, median, min, max</td><td>30</td><td></td></tr>
+      <tr><td>Lereng</td><td>sum luas per kelas (grouped)</td><td>30</td><td>% luas per kelas lebih informatif</td></tr>
+      <tr><td>Waktu tempuh</td><td>rata-rata tertimbang penduduk</td><td>~928</td><td>Σ(waktu × pop) ÷ Σ pop</td></tr>
+      <tr><td>NO₂ / CO</td><td>mean</td><td>~1113</td><td>Resolusi asli ~3,5–5,5 km</td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="code"><summary>Kode: statistik banyak variabel per kabupaten + ekspor <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var kab = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM0_NAME', 'Indonesia'));
+
+// Gabungkan beberapa variabel intensif dalam satu gambar multi-band
+var stack = ndvi.rename('ndvi').addBands(mndwi.rename('mndwi'));
+
+var stats = stack.reduceRegions({
+  collection: kab,
+  reducer: ee.Reducer.mean().combine(ee.Reducer.count(), null, true),
+  scale: 20,
+  tileScale: 4          // naikkan (8, 16) jika muncul "User memory limit exceeded"
+});
+
+// Buang kolom geometri agar CSV ringan
+Export.table.toDrive({
+  collection: stats.map(function(f) { return f.setGeometry(null); }),
+  description: 'stats_kab', fileFormat: 'CSV'
+});
+
+// Ekspor raster: selalu tulis region, scale, crs, maxPixels
+Export.image.toDrive({
+  image: ndvi, description: 'ndvi_s2', region: aoi,
+  scale: 10, crs: 'EPSG:32748',     // UTM 48S (Jawa barat); sesuaikan zona UTM
+  maxPixels: 1e13
+});</code></pre>
+  </details>
+  <div class="box warn"><b>Batas wilayah GAUL</b><p><code>FAO/GAUL/2015</code> belum memuat pemekaran setelah 2015 (misalnya provinsi-provinsi baru di Papua tahun 2022). Untuk analisis resmi, unggah batas terbaru dari BPS atau BIG sebagai asset, dan pastikan kode wilayah BPS ikut terbawa ke hasil.</p></div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="kesalahan">
+  <h2>Kesalahan yang paling sering terjadi</h2>
+  <p class="sub">Dikumpulkan dari semua bab. Kalau hasilmu terasa aneh, cek daftar ini dulu.</p>
+  <div class="grid2">
+    <div class="box bad"><b>Lupa faktor skala Landsat (Bab 1)</b><p>DN mentah langsung masuk rumus NDVI. Karena ada offset −0,2, hasilnya salah besar.</p></div>
+    <div class="box bad"><b>Hanya filter persentase awan scene (Bab 1)</b><p>Itu persen awan seluruh scene, bukan AOI. Mask per piksel tetap wajib.</p></div>
+    <div class="box bad"><b>Membandingkan musim berbeda (Bab 1, 2, 8)</b><p>Komposit kemarau vs hujan disebut perubahan tutupan lahan atau perubahan emisi.</p></div>
+    <div class="box bad"><b>NDBI diterima mentah (Bab 2)</b><p>Tanah terbuka dan sawah bera ikut terhitung sebagai bangunan.</p></div>
+    <div class="box bad"><b>Hujan bulanan dengan <code>mean()</code> (Bab 3)</b><p>Hasilnya mm/hari, bukan mm/bulan.</p></div>
+    <div class="box bad"><b>IMERG tanpa × 0,5, ERA5 tanpa × 1000 (Bab 3)</b><p>Total hujan dua kali lipat atau seribu kali lebih kecil.</p></div>
+    <div class="box bad"><b>LST dianggap suhu udara (Bab 3)</b><p>Suhu permukaan aspal bukan suhu udara yang dirasakan orang.</p></div>
+    <div class="box bad"><b>Gas flare & kapal dihitung sebagai ekonomi (Bab 4)</b><p>Kabupaten migas dan pesisir tampak lebih "terang" dari aktivitas sebenarnya.</p></div>
+    <div class="box bad"><b>DMSP + VIIRS disambung langsung (Bab 4)</b><p>Lompatan antar-sensor dibaca sebagai pertumbuhan.</p></div>
+    <div class="box bad"><b>Penduduk dirata-rata atau di-scale kasar (Bab 5)</b><p>Penduduk harus <code>sum()</code> di skala asli.</p></div>
+    <div class="box bad"><b>Lereng dari mosaic tanpa proyeksi (Bab 6)</b><p>Copernicus/ALOS setelah <code>.mosaic()</code> butuh <code>setDefaultProjection</code>.</p></div>
+    <div class="box bad"><b>DSM dipakai untuk banjir (Bab 6, 7)</b><p>Kanopi hutan dan bangunan dianggap sebagai tanah tinggi.</p></div>
+    <div class="box bad"><b>SAR dari orbit berbeda (Bab 7)</b><p>Ascending vs descending dibandingkan langsung, sehingga muncul banjir palsu.</p></div>
+    <div class="box bad"><b>Jumlah hotspot disebut luas terbakar (Bab 7)</b><p>Hotspot = api aktif; luas pakai MCD64A1 atau dNBR.</p></div>
+    <div class="box bad"><b>Kolom NO₂ disebut konsentrasi µg/m³ (Bab 8)</b><p>Satuannya mol/m² kolom troposfer.</p></div>
+    <div class="box bad"><b>Jarak garis lurus untuk aksesibilitas (Bab 9)</b><p>Gunung, sungai, dan laut diabaikan.</p></div>
+    <div class="box bad"><b>Data AIS/ADS-B kosong dianggap tidak ada kendaraan (Bab 10)</b><p>Bisa jadi celah cakupan receiver atau kapal tanpa AIS.</p></div>
+    <div class="box bad"><b>Export tanpa <code>scale</code>/<code>crs</code> (semua bab)</b><p>Hasil di resolusi default yang tidak diinginkan.</p></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="checklist">
+  <h2>Checklist sebelum menyimpulkan</h2>
+  <p class="sub">Centang satu per satu sebelum hasil masuk laporan. Status centang tersimpan di browser ini.</p>
+  <div class="grid3" id="cl">
+    <div class="card"><h4>Data</h4>
+      <label><input type="checkbox"> ID koleksi & versi dataset tercatat</label><br>
+      <label><input type="checkbox"> Periode & musim konsisten antarperbandingan</label><br>
+      <label><input type="checkbox"> Satu sensor per deret waktu (atau sudah diharmonisasi)</label><br>
+      <label><input type="checkbox"> Faktor skala & satuan sudah diterapkan</label><br>
+      <label><input type="checkbox"> Batas wilayah sesuai tahun data</label></div>
+    <div class="card"><h4>Pembersihan</h4>
+      <label><input type="checkbox"> Mask awan & bayangan per piksel</label><br>
+      <label><input type="checkbox"> Mask air / laut sesuai variabel</label><br>
+      <label><input type="checkbox"> Peta jumlah observasi valid dibuat</label><br>
+      <label><input type="checkbox"> Outlier (api, flare, kapal) ditangani</label><br>
+      <label><input type="checkbox"> Cek visual true color / peta hasil</label></div>
+    <div class="card"><h4>Agregasi & laporan</h4>
+      <label><input type="checkbox"> <code>scale</code> & <code>crs</code> ditulis eksplisit</label><br>
+      <label><input type="checkbox"> Reducer sesuai (sum vs mean)</label><br>
+      <label><input type="checkbox"> Satuan tertulis di header tabel</label><br>
+      <label><input type="checkbox"> Uji sensitivitas ambang (awan, noise, NDBI, dll.)</label><br>
+      <label><input type="checkbox"> Validasi dengan stasiun / BPS / produk referensi</label><br>
+      <label><input type="checkbox"> Keterbatasan data ditulis di laporan</label></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="referensi">
+  <h2>Referensi dataset</h2>
+  <p class="sub">Semua dataset yang dibahas, dalam satu tabel. Cek halaman katalog untuk rentang tanggal terbaru.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Variabel</th><th>Dataset</th><th>ID / sumber</th><th>Resolusi</th><th>Periode</th><th>Skala / satuan</th><th>Bab</th></tr></thead>
+    <tbody>
+      <tr><td>Citra optik</td><td>Sentinel-2 L2A</td><td><code>COPERNICUS/S2_SR_HARMONIZED</code></td><td>10–20 m</td><td>2017→</td><td>× 0,0001</td><td>1</td></tr>
+      <tr><td></td><td>Cloud Score+</td><td><code>GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED</code></td><td>10 m</td><td>2017→</td><td>skor 0–1</td><td>1</td></tr>
+      <tr><td></td><td>Landsat 8/9 L2</td><td><code>LANDSAT/LC08|LC09/C02/T1_L2</code></td><td>30 m</td><td>2013→ / 2021→</td><td>× 0,0000275 − 0,2</td><td>1</td></tr>
+      <tr><td></td><td>Landsat 5/7 L2</td><td><code>LANDSAT/LT05|LE07/C02/T1_L2</code></td><td>30 m</td><td>1984–2012 / 1999→</td><td>× 0,0000275 − 0,2</td><td>1</td></tr>
+      <tr><td>Vegetasi</td><td>MODIS VI</td><td><code>MODIS/061/MOD13Q1</code></td><td>250 m</td><td>2000→, 16 hari</td><td>× 0,0001</td><td>2, 7</td></tr>
+      <tr><td>Tutupan lahan</td><td>ESA WorldCover</td><td><code>ESA/WorldCover/v200</code></td><td>10 m</td><td>2021</td><td>kelas</td><td>2</td></tr>
+      <tr><td></td><td>Dynamic World</td><td><code>GOOGLE/DYNAMICWORLD/V1</code></td><td>10 m</td><td>2015→</td><td>kelas + probabilitas</td><td>2</td></tr>
+      <tr><td></td><td>GHSL built-up</td><td><code>JRC/GHSL/P2023A/GHS_BUILT_S</code></td><td>100 m</td><td>1975–2030</td><td>m² bangunan</td><td>2</td></tr>
+      <tr><td>Air</td><td>JRC Global Surface Water</td><td><code>JRC/GSW1_4/GlobalSurfaceWater</code></td><td>30 m</td><td>1984–2021</td><td>% kejadian</td><td>2, 7</td></tr>
+      <tr><td>Hujan</td><td>CHIRPS</td><td><code>UCSB-CHG/CHIRPS/DAILY</code></td><td>~5,5 km</td><td>1981→</td><td>mm/hari</td><td>3, 7</td></tr>
+      <tr><td></td><td>GPM IMERG V07</td><td><code>NASA/GPM_L3/IMERG_V07</code></td><td>~11 km</td><td>2000→, 30 menit</td><td>mm/jam</td><td>3</td></tr>
+      <tr><td></td><td>ERA5-Land harian</td><td><code>ECMWF/ERA5_LAND/DAILY_AGGR</code></td><td>~11 km</td><td>1950→</td><td>m (hujan), K (suhu)</td><td>3, 7</td></tr>
+      <tr><td></td><td>TerraClimate</td><td><code>IDAHO_EPSCOR/TERRACLIMATE</code></td><td>~4 km</td><td>1958→, bulanan</td><td>mm; pdsi × 0,01</td><td>3, 7</td></tr>
+      <tr><td>Suhu</td><td>MODIS LST</td><td><code>MODIS/061/MOD11A2</code>, <code>MYD11A2</code></td><td>1 km</td><td>2000→, 8 hari</td><td>× 0,02 → K</td><td>3</td></tr>
+      <tr><td>Kelembapan tanah</td><td>SMAP L4</td><td><code>NASA/SMAP/SPL4SMGP/007</code></td><td>9 km</td><td>2015→</td><td>m³/m³</td><td>7</td></tr>
+      <tr><td>Lampu malam</td><td>VIIRS VNL tahunan</td><td><code>NOAA/VIIRS/DNB/ANNUAL_V21</code> / <code>V22</code></td><td>~460 m</td><td>2012→</td><td>nW/cm²/sr</td><td>4</td></tr>
+      <tr><td></td><td>VIIRS bulanan</td><td><code>NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG</code></td><td>~460 m</td><td>2014→</td><td>nW/cm²/sr</td><td>4</td></tr>
+      <tr><td></td><td>Black Marble</td><td><code>NASA/VIIRS/002/VNP46A2</code></td><td>~460 m</td><td>harian</td><td>nW/cm²/sr</td><td>4</td></tr>
+      <tr><td></td><td>DMSP-OLS</td><td><code>NOAA/DMSP-OLS/NIGHTTIME_LIGHTS</code></td><td>~1 km</td><td>1992–2013</td><td>DN 0–63</td><td>4</td></tr>
+      <tr><td>Penduduk</td><td>WorldPop</td><td><code>WorldPop/GP/100m/pop</code>, <code>pop_age_sex</code></td><td>100 m</td><td>2000–2020</td><td>jiwa/piksel</td><td>5</td></tr>
+      <tr><td></td><td>GHSL POP</td><td><code>JRC/GHSL/P2023A/GHS_POP</code></td><td>100 m</td><td>1975–2030</td><td>jiwa/piksel</td><td>5</td></tr>
+      <tr><td></td><td>Open Buildings</td><td><code>GOOGLE/Research/open-buildings/v3/polygons</code></td><td>poligon</td><td>~2023</td><td>confidence</td><td>5</td></tr>
+      <tr><td>Topografi</td><td>Copernicus GLO-30</td><td><code>COPERNICUS/DEM/GLO30</code></td><td>30 m</td><td>2011–2015</td><td>m (DSM)</td><td>6</td></tr>
+      <tr><td></td><td>SRTM</td><td><code>USGS/SRTMGL1_003</code></td><td>30 m</td><td>2000</td><td>m (DSM)</td><td>6</td></tr>
+      <tr><td></td><td>MERIT Hydro</td><td><code>MERIT/Hydro/v1_0_1</code></td><td>90 m</td><td>—</td><td>HAND (m), upa (km²)</td><td>6, 7</td></tr>
+      <tr><td></td><td>DEMNAS</td><td>BIG (tanahair.indonesia.go.id)</td><td>~8 m</td><td>—</td><td>m</td><td>6</td></tr>
+      <tr><td>Radar</td><td>Sentinel-1 GRD</td><td><code>COPERNICUS/S1_GRD</code></td><td>10 m</td><td>2014→</td><td>dB</td><td>7</td></tr>
+      <tr><td>Kebakaran</td><td>FIRMS (MODIS)</td><td><code>FIRMS</code></td><td>1 km</td><td>2000→</td><td>T21 (K), confidence</td><td>7</td></tr>
+      <tr><td></td><td>MODIS burned area</td><td><code>MODIS/061/MCD64A1</code></td><td>500 m</td><td>2000→, bulanan</td><td>BurnDate</td><td>7</td></tr>
+      <tr><td>Polusi</td><td>Sentinel-5P NO₂ / CO / SO₂</td><td><code>COPERNICUS/S5P/OFFL/L3_*</code></td><td>~1,1 km (asli 3,5–5,5 km)</td><td>2018→</td><td>mol/m²</td><td>8</td></tr>
+      <tr><td></td><td>MAIAC AOD</td><td><code>MODIS/061/MCD19A2_GRANULES</code></td><td>1 km</td><td>2000→</td><td>× 0,001</td><td>8</td></tr>
+      <tr><td></td><td>CAMS</td><td><code>ECMWF/CAMS/NRT</code></td><td>~0,4°</td><td>2016→</td><td>kg/m³</td><td>8</td></tr>
+      <tr><td>Aksesibilitas</td><td>MAP accessibility & friction</td><td><code>Oxford/MAP/...</code></td><td>~1 km</td><td>2015 / 2019</td><td>menit; menit/m</td><td>9</td></tr>
+      <tr><td>Kapal</td><td>Global Fishing Watch, IMF PortWatch</td><td>API</td><td>titik / pelabuhan</td><td>2012→ / 2019→</td><td>events, port calls</td><td>10</td></tr>
+      <tr><td>Pesawat</td><td>OpenSky, adsb.lol</td><td>API / arsip</td><td>titik</td><td>2013→</td><td>flights, tracks</td><td>10</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Repo: <a href="https://github.com/ansyaku/gisss">ansyaku/gisss</a> · Rujukan utama: katalog Google Earth Engine dan rujukan di masing-masing bab.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+<script>
+// simpan status checklist di localStorage
+(function(){
+  var boxes = document.querySelectorAll('#cl input[type=checkbox]');
+  var key = 'gisss-checklist';
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+  boxes.forEach(function(b, i){
+    b.checked = !!saved[i];
+    b.onchange = function(){
+      var s = [].map.call(boxes, function(x){ return x.checked; });
+      try { localStorage.setItem(key, JSON.stringify(s)); } catch(e) {}
+    };
+  });
+})();
+</script>
+</body>
+</html>

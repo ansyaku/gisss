@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Indeks spektral: NDVI, NDBI, NDWI — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .sim{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:24px;align-items:start}
+  .surf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .surf button{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+  .surf button.on{border-color:var(--ink);font-weight:700}
+  .surf button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  .meter{margin:10px 0}
+  .meter .lbl{display:flex;justify-content:space-between;font-size:.88rem}
+  .meter .track{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#b23a3a,#e7e2d6 50%,#2e8b57);margin-top:4px}
+  .meter .pin{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .25s}
+  @media (max-width:1000px){ .sim{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 2 · Fondasi</div>
+    <h1>Indeks spektral: NDVI, NDBI, dan NDWI</h1>
+    <p>Tiga indeks ini memakai trik yang sama: membandingkan dua band di mana suatu permukaan berperilaku sangat berbeda. Kalau logikanya sudah paham, kamu bisa membaca (dan mencurigai) hasilnya dengan benar.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Menjelaskan kenapa rumus "selisih ternormalisasi" bekerja</li>
+      <li>Menghitung NDVI, NDBI, NDWI/MNDWI di Sentinel-2 dan Landsat</li>
+      <li>Mengenali kapan indeks memberi hasil menyesatkan</li>
+      <li>Memilih ambang dan produk pembanding yang tepat</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="logika">
+  <h2>Logika di balik semua indeks</h2>
+  <p class="sub">Satu rumus, tiga kegunaan.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Semua indeks di bab ini berbentuk <b>selisih ternormalisasi</b> (<i>normalized difference</i>):</p>
+      <div class="formula">(A − B) / (A + B)<small>A dan B adalah reflektansi dua band</small></div>
+      <p>Kenapa dibagi dengan jumlahnya? Supaya hasilnya tidak tergantung terang-gelapnya pencahayaan. Lereng yang menghadap matahari dan lereng yang teduh punya reflektansi berbeda, tapi <i>perbandingan</i> antar-band-nya kurang lebih sama. Hasilnya selalu di antara −1 dan +1:</p>
+      <ul>
+        <li><b>Mendekati +1</b>: A jauh lebih terang dari B.</li>
+        <li><b>Sekitar 0</b>: A dan B sama terangnya.</li>
+        <li><b>Mendekati −1</b>: B jauh lebih terang dari A.</li>
+      </ul>
+      <p>Jadi kuncinya adalah memilih pasangan band yang tepat: band di mana objek yang kita cari "melonjak", dan band di mana ia "jatuh".</p>
+    </div>
+    <div class="box info"><b>Tiga pasangan band</b>
+      <p><b>NDVI</b> = (NIR − Red) / (NIR + Red): daun sangat terang di NIR, gelap di merah.</p>
+      <p><b>NDBI</b> = (SWIR1 − NIR) / (SWIR1 + NIR): beton dan tanah lebih terang di SWIR daripada NIR.</p>
+      <p><b>MNDWI</b> = (Green − SWIR1) / (Green + SWIR1): air masih memantulkan sedikit hijau, tapi hampir nol di SWIR.</p>
+    </div>
+  </div>
+
+  <h3 id="simulator">Simulator: sidik jari spektral</h3>
+  <p class="prose">Pilih jenis permukaan untuk melihat kurva pantulannya dan nilai indeks yang dihasilkan. Nilai reflektansi di sini adalah perkiraan tipikal, untuk ilustrasi.</p>
+  <div class="tool">
+    <div class="surf" id="surf"></div>
+    <div class="sim">
+      <figure style="margin:0"><svg id="sig" viewBox="0 0 640 320"></svg>
+        <figcaption>Garis tebal = permukaan terpilih; garis tipis = permukaan lain. Sumbu X adalah band (urut panjang gelombang), sumbu Y reflektansi.</figcaption></figure>
+      <div>
+        <div class="meter" id="m-ndvi"></div>
+        <div class="meter" id="m-ndbi"></div>
+        <div class="meter" id="m-mndwi"></div>
+        <div class="meter" id="m-ndwi"></div>
+        <p id="simnote" style="font-size:.92rem;margin-top:12px"></p>
+      </div>
+    </div>
+  </div>
+  <div class="box key"><b>Coba bandingkan "Tanah terbuka" dan "Atap/beton"</b><p>NDBI keduanya hampir sama. Inilah alasan NDBI sering salah mengira sawah bera atau lahan tambang sebagai area terbangun. Bandingkan juga "Awan" dengan "Tanah": NDVI keduanya rendah, sehingga awan yang lolos mask terbaca seperti lahan gundul.</p></div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="ndvi">
+  <h2>NDVI: kehijauan vegetasi</h2>
+  <p class="sub">Indeks yang paling banyak dipakai di dunia, untuk tanaman, hutan, ruang terbuka hijau, dan kekeringan.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Klorofil di daun menyerap cahaya merah untuk fotosintesis, sementara struktur sel daun memantulkan NIR dengan kuat. Makin rapat dan sehat vegetasinya, makin besar jarak antara NIR dan merah, sehingga NDVI makin tinggi.</p>
+      <div class="formula">NDVI = (NIR − Red) / (NIR + Red)<small>Sentinel-2: (B8 − B4) / (B8 + B4) · Landsat 8/9: (SR_B5 − SR_B4) / (SR_B5 + SR_B4)</small></div>
+      <div class="scale" style="background:linear-gradient(90deg,#2b6cb0,#d9c9a3 45%,#c7e59a 60%,#2e8b57 80%,#0d4d2b)"></div>
+      <div class="scale-lbl"><span>−1 air</span><span>~0 tanah, bangunan, awan</span><span>0,2–0,4 vegetasi jarang</span><span>&gt; 0,6 vegetasi rapat</span></div>
+    </div>
+    <div class="box warn"><b>Batas NDVI</b>
+      <p><b>Saturasi:</b> di hutan tropis yang sangat rapat, NDVI mentok di sekitar 0,85–0,9 dan tidak bisa membedakan hutan rapat dari sangat rapat. Untuk biomassa atau kondisi hutan, gunakan <b>EVI</b>, yang lebih sensitif di kanopi rapat.</p>
+      <p><b>Bukan "kesehatan" langsung:</b> NDVI rendah bisa berarti kering, baru panen, tergenang, atau awan yang lolos mask.</p>
+    </div>
+  </div>
+
+  <h3 id="ndvi-setting">Yang perlu diperhatikan</h3>
+  <div class="grid3">
+    <div class="card"><h4>Musim tanam</h4><p>Sawah berubah drastis dalam 3–4 bulan: tergenang (NDVI rendah) → hijau (tinggi) → panen (rendah). Untuk pertanian, analisis <b>deret waktu</b>, jangan satu komposit.</p></div>
+    <div class="card"><h4>Mask air</h4><p>Di kabupaten pesisir atau berdanau, air (NDVI negatif) menurunkan rata-rata. Buang air (MNDWI &gt; 0) sebelum merata-ratakan.</p></div>
+    <div class="card"><h4>Hitung per citra, lalu komposit</h4><p>Untuk deret waktu, hitung NDVI di tiap citra dulu, baru digabung. Untuk satu peta, NDVI dari komposit median juga cukup.</p></div>
+    <div class="card"><h4>Max-NDVI</h4><p>Komposit nilai maksimum menunjukkan puncak kehijauan, sekaligus menekan sisa awan (awan selalu menurunkan NDVI).</p></div>
+    <div class="card"><h4>Produk siap pakai</h4><p><code>MODIS/061/MOD13Q1</code>: NDVI & EVI 250 m, komposit 16 hari sejak 2000, sudah dengan QA. Kalikan 0,0001; pakai <code>SummaryQA ≤ 1</code>.</p></div>
+    <div class="card"><h4>Satu sensor per deret</h4><p>NDVI Sentinel-2 dan Landsat berbeda sedikit karena lebar band NIR berbeda. Jangan disambung tanpa kalibrasi.</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: NDVI peta, deret waktu, dan MODIS <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// Peta NDVI dari komposit Sentinel-2 (fungsi s2clean dari Bab 1)
+var s2 = s2clean('2024-06-01', '2024-09-30');
+var ndvi = s2.median().normalizedDifference(['B8', 'B4']).rename('NDVI').clip(aoi);
+Map.addLayer(ndvi, {min: 0, max: 0.8, palette: ['#d9c9a3', '#c7e59a', '#2e8b57', '#0d4d2b']}, 'NDVI');
+
+// Deret waktu: NDVI per citra, lalu grafik median per tanggal
+var ndviTS = s2.map(function(i) {
+  return i.normalizedDifference(['B8', 'B4']).rename('NDVI')
+          .copyProperties(i, ['system:time_start']);
+});
+print(ui.Chart.image.series(ndviTS, aoi, ee.Reducer.median(), 20));
+
+// Landsat 8/9 — HARUS sudah diskala (prepL89 di Bab 1)
+var ndviL = l89.median().normalizedDifference(['SR_B5', 'SR_B4']);
+
+// EVI (lebih baik di hutan rapat), Sentinel-2
+var img = s2.median();
+var evi = img.expression('2.5 * ((N - R) / (N + 6 * R - 7.5 * B + 1))', {
+  N: img.select('B8'), R: img.select('B4'), B: img.select('B2')
+}).rename('EVI');
+
+// MODIS MOD13Q1 siap pakai
+var mod = ee.ImageCollection('MODIS/061/MOD13Q1')
+  .filterDate('2024-01-01', '2024-12-31')
+  .map(function(i) {
+    return i.select('NDVI').multiply(0.0001)
+            .updateMask(i.select('SummaryQA').lte(1))
+            .copyProperties(i, ['system:time_start']);
+  });</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="ndbi">
+  <h2>NDBI: area terbangun</h2>
+  <p class="sub">Indeks yang paling sering disalahartikan dari ketiganya, jadi perlu dipakai dengan hati-hati.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Material bangunan (beton, aspal, genteng) dan tanah kering memantulkan SWIR lebih kuat daripada NIR. Vegetasi kebalikannya. Maka NDBI positif menandakan permukaan "keras" atau kering.</p>
+      <div class="formula">NDBI = (SWIR1 − NIR) / (SWIR1 + NIR)<small>Sentinel-2: (B11 − B8) · Landsat 8/9: (SR_B6 − SR_B5)</small></div>
+      <p><b>Masalahnya:</b> seperti terlihat di simulator, tanah terbuka juga positif. Sawah setelah panen, lahan tambang, pasir pantai, dan lapangan kering bisa terbaca "terbangun". Sebaliknya, permukiman perdesaan di bawah pepohonan sering tidak terdeteksi.</p>
+      <p>Cara memperbaikinya:</p>
+      <ol>
+        <li><b>Kurangi dengan NDVI</b>: <code>BU = NDBI − NDVI</code>. Area terbangun punya NDBI tinggi <i>dan</i> NDVI rendah, sehingga BU memperbesar kontrasnya.</li>
+        <li><b>Buang air</b> (MNDWI &gt; 0).</li>
+        <li><b>Pilih musim saat sawah hijau</b>, bukan saat bera, supaya lahan pertanian tidak tercampur.</li>
+        <li><b>Tentukan ambang secara lokal</b> (metode Otsu atau sampel lapangan), bukan "NDBI &gt; 0" secara mentah.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="box info"><b>Butuh luas terbangun? Pertimbangkan produk jadi</b>
+        <p>Untuk sekadar luas atau persentase area terbangun, produk klasifikasi global sering lebih akurat daripada ambang NDBI:</p>
+        <ul>
+          <li><b>ESA WorldCover</b> <code>ESA/WorldCover/v200</code>: 10 m, tahun 2021, kelas 50 = built-up.</li>
+          <li><b>Dynamic World</b> <code>GOOGLE/DYNAMICWORLD/V1</code>: 10 m, per citra sejak 2015, kelas <i>built</i> beserta probabilitasnya.</li>
+          <li><b>GHSL</b> <code>JRC/GHSL/P2023A/GHS_BUILT_S</code>: luas bangunan per piksel, 1975–2030 per 5 tahun. Bagus untuk tren urbanisasi.</li>
+          <li><b>Google Open Buildings</b>: poligon bangunan (lihat Bab 5).</li>
+        </ul>
+      </div>
+      <p style="font-size:.9rem;color:var(--muted)">NDBI tetap berguna sebagai variabel kontinu, misalnya kovariat dalam model suhu permukaan atau indikator intensitas urban.</p>
+    </div>
+  </div>
+  <details class="code"><summary>Kode: NDBI dan built-up index yang lebih bersih <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var img   = s2clean('2024-06-01', '2024-09-30').median().clip(aoi);
+var ndbi  = img.normalizedDifference(['B11', 'B8']).rename('NDBI');  // efektif 20 m
+var ndvi  = img.normalizedDifference(['B8', 'B4']);
+var mndwi = img.normalizedDifference(['B3', 'B11']);
+
+var bu = ndbi.subtract(ndvi).rename('BU').updateMask(mndwi.lt(0));  // buang air
+
+// Bandingkan dengan ESA WorldCover (kelas 50 = built-up)
+var wc = ee.ImageCollection('ESA/WorldCover/v200').first().clip(aoi);
+Map.addLayer(bu, {min: -1, max: 0.5, palette: ['#2e8b57', '#f5f0e6', '#b5542b']}, 'BU index');
+Map.addLayer(wc.eq(50).selfMask(), {palette: ['red']}, 'WorldCover built-up');
+
+// Landsat 8/9
+var ndbiL = l89.median().normalizedDifference(['SR_B6', 'SR_B5']);</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="ndwi">
+  <h2>NDWI dan MNDWI: air permukaan</h2>
+  <p class="sub">Hati-hati: di literatur ada dua indeks berbeda yang sama-sama bernama "NDWI".</p>
+  <div class="prose">
+    <p>Air menyerap hampir semua cahaya inframerah, tapi masih memantulkan sedikit cahaya hijau (itulah kenapa air jernih tampak kebiruan-kehijauan). Membandingkan band hijau dengan band inframerah akan membuat air menonjol. Pertanyaannya: inframerah yang mana?</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><h4>NDWI McFeeters (1996)</h4><div class="formula">(Green − NIR) / (Green + NIR)</div><p>Untuk badan air terbuka. Di kota sering salah: bangunan dan bayangannya ikut positif.</p></div>
+    <div class="card pick"><span class="badge">disarankan</span><h4>MNDWI Xu (2006)</h4><div class="formula">(Green − SWIR1) / (Green + SWIR1)</div><p>Mengganti NIR dengan SWIR. Bangunan memantulkan SWIR kuat sehingga jadi negatif, dan air lebih bersih terpisah.</p></div>
+    <div class="card"><h4>NDWI Gao (1996)</h4><div class="formula">(NIR − SWIR1) / (NIR + SWIR1)</div><p><b>Bukan untuk air permukaan.</b> Ini mengukur kandungan air di daun (stres kekeringan vegetasi). Jangan tertukar.</p></div>
+  </div>
+  <div class="box key"><b>Selalu tulis rumus yang kamu pakai</b><p>Karena namanya sama, menulis "NDWI" saja di laporan bisa berarti dua hal yang berlawanan. Tulis rumusnya, atau pakai nama MNDWI kalau memang itu yang dipakai.</p></div>
+
+  <h3 id="ndwi-palsu">Sumber "air palsu" dan cara mengatasinya</h3>
+  <div class="grid4">
+    <div class="card"><h4>Bayangan awan</h4><p>Gelap di semua band, mirip air. Pastikan mask awan juga membuang bayangan (Cloud Score+ / bit 4 QA_PIXEL).</p></div>
+    <div class="card"><h4>Bayangan gunung</h4><p>Lereng terjal yang membelakangi matahari terbaca sebagai air. Buang lereng &gt; 10–15° memakai DEM (Bab 6).</p></div>
+    <div class="card"><h4>Sawah tergenang</h4><p>Awal musim tanam, sawah benar-benar berisi air. Kalau yang dicari air permanen, pakai deret waktu atau mask lahan sawah.</p></div>
+    <div class="card"><h4>Air keruh</h4><p>Sungai berlumpur memantulkan lebih banyak merah/NIR, sehingga nilainya turun ke sekitar 0. Ambang 0 mungkin terlalu ketat; kalibrasi lokal atau pakai Otsu.</p></div>
+  </div>
+  <div class="box info"><b>Pembanding & alternatif</b>
+    <p><b>JRC Global Surface Water</b> (<code>JRC/GSW1_4/GlobalSurfaceWater</code>) memetakan seberapa sering setiap piksel tergenang selama 1984–2021 (band <code>occurrence</code>, 0–100%). Sangat berguna untuk memisahkan air permanen dari air musiman.</p>
+    <p>Saat banjir atau musim hujan, citra optik hampir selalu tertutup awan. Untuk itu gunakan radar <b>Sentinel-1</b>, dibahas di <a href="bencana.html#banjir">Bab 7</a>.</p>
+  </div>
+  <details class="code"><summary>Kode: NDWI, MNDWI, dan pembersihan bayangan topografi <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var img   = s2clean('2024-06-01', '2024-09-30').median().clip(aoi);
+var ndwi  = img.normalizedDifference(['B3', 'B8']).rename('NDWI');
+var mndwi = img.normalizedDifference(['B3', 'B11']).rename('MNDWI');
+
+// Buang lereng curam (bayangan topografi)
+var slope = ee.Terrain.slope(ee.Image('USGS/SRTMGL1_003'));
+var air   = mndwi.gt(0).updateMask(slope.lt(15)).selfMask();
+
+// Luas air (km²)
+var luas = air.multiply(ee.Image.pixelArea()).divide(1e6)
+  .reduceRegion({reducer: ee.Reducer.sum(), geometry: aoi, scale: 20, maxPixels: 1e13});
+print('Luas air (km²)', luas);
+
+// Pembanding: air permanen JRC (tergenang > 80% waktu)
+var permanen = ee.Image('JRC/GSW1_4/GlobalSurfaceWater').select('occurrence').gt(80);
+
+// Landsat 8/9
+var mndwiL = l89.median().normalizedDifference(['SR_B3', 'SR_B6']);</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="band">
+  <h2>Alat bantu: rumus per sensor</h2>
+  <p class="sub">Nama band berbeda antar-satelit. Pilih sensor dan indeks untuk mendapatkan kode yang benar.</p>
+  <div class="tool">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">
+      <div><label for="selSensor">Sensor</label>
+        <select id="selSensor">
+          <option value="s2">Sentinel-2 (S2_SR_HARMONIZED)</option>
+          <option value="l89">Landsat 8 / 9</option>
+          <option value="l57">Landsat 5 / 7</option>
+          <option value="modis">MODIS (MOD09A1)</option>
+        </select></div>
+      <div><label for="selIdx">Indeks</label>
+        <select id="selIdx">
+          <option value="ndvi">NDVI</option><option value="ndbi">NDBI</option>
+          <option value="ndwi">NDWI (McFeeters)</option><option value="mndwi">MNDWI</option>
+          <option value="nbr">NBR (kebakaran)</option><option value="evi">EVI</option>
+        </select></div>
+    </div>
+    <div id="idxOut"></div>
+  </div>
+  <details class="ref"><summary>Tabel lengkap nama band per sensor</summary>
+    <div class="tbl"><table>
+      <thead><tr><th>Kanal</th><th>Sentinel-2</th><th>Landsat 8/9</th><th>Landsat 5/7</th><th>MODIS MOD09A1</th></tr></thead>
+      <tbody>
+        <tr><td>Blue</td><td>B2 (10 m)</td><td>SR_B2</td><td>SR_B1</td><td>sur_refl_b03</td></tr>
+        <tr><td>Green</td><td>B3 (10 m)</td><td>SR_B3</td><td>SR_B2</td><td>sur_refl_b04</td></tr>
+        <tr><td>Red</td><td>B4 (10 m)</td><td>SR_B4</td><td>SR_B3</td><td>sur_refl_b01</td></tr>
+        <tr><td>NIR</td><td>B8 (10 m) / B8A (20 m)</td><td>SR_B5</td><td>SR_B4</td><td>sur_refl_b02</td></tr>
+        <tr><td>SWIR1</td><td>B11 (20 m)</td><td>SR_B6</td><td>SR_B5</td><td>sur_refl_b06</td></tr>
+        <tr><td>SWIR2</td><td>B12 (20 m)</td><td>SR_B7</td><td>SR_B7</td><td>sur_refl_b07</td></tr>
+        <tr><td>Thermal</td><td>—</td><td>ST_B10</td><td>ST_B6</td><td>(pakai MOD11)</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 2</h4>
+    <ul>
+      <li>Semua indeks = (A − B)/(A + B); pilih pasangan band tempat objek melonjak dan jatuh.</li>
+      <li>NDVI untuk vegetasi (jenuh di hutan rapat → EVI); perhatikan musim tanam.</li>
+      <li>NDBI tertukar dengan tanah terbuka → gunakan NDBI − NDVI, mask air, atau produk jadi (WorldCover, Dynamic World, GHSL).</li>
+      <li>Untuk air pakai MNDWI; waspadai bayangan awan dan gunung; tulis rumus yang dipakai.</li>
+      <li>Nama band berbeda antar-sensor; selalu terapkan faktor skala lebih dulu.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: Tucker (1979) NDVI; Zha et al. (2003) NDBI; McFeeters (1996) NDWI; Xu (2006) MNDWI; Gao (1996) NDWI; Huete et al. (2002) EVI; Pekel et al. (2016) JRC Global Surface Water.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+<script>
+// ---------- simulator ----------
+var BANDS = ['Blue','Green','Red','NIR','SWIR1','SWIR2'];
+var S = [
+  {k:'veg', n:'Vegetasi rapat', c:'#2e8b57', r:[.04,.08,.04,.45,.22,.10], t:'Lonjakan tajam dari Red ke NIR (red edge) membuat NDVI tinggi. SWIR rendah karena daun berisi air, sehingga NDBI negatif.'},
+  {k:'dry', n:'Vegetasi kering', c:'#9aa33a', r:[.06,.09,.09,.28,.30,.20], t:'Klorofil berkurang (Red naik) dan kandungan air turun (SWIR naik): NDVI turun, NDBI mendekati 0. Inilah sinyal kekeringan.'},
+  {k:'soil', n:'Tanah terbuka', c:'#a0784a', r:[.08,.12,.16,.24,.32,.28], t:'Kurva naik perlahan sampai SWIR. NDBI positif, mirip bangunan, inilah sumber kesalahan NDBI.'},
+  {k:'bui', n:'Atap/beton', c:'#b5542b', r:[.12,.14,.16,.20,.26,.24], t:'Datar dan agak terang di semua band, SWIR sedikit lebih tinggi dari NIR: NDBI positif. Perbedaannya dengan tanah kecil.'},
+  {k:'wat', n:'Air jernih', c:'#2b6cb0', r:[.07,.06,.03,.01,.005,.003], t:'Masih ada pantulan hijau, tapi inframerah hampir nol. MNDWI dan NDWI sangat tinggi, NDVI negatif.'},
+  {k:'tur', n:'Air keruh', c:'#5a8fb0', r:[.08,.10,.09,.08,.01,.005], t:'Lumpur menaikkan Red dan NIR. NDWI McFeeters turun mendekati 0 (bisa lolos dari ambang), MNDWI tetap tinggi karena SWIR masih sangat rendah.'},
+  {k:'cld', n:'Awan', c:'#8a94a0', r:[.60,.60,.60,.62,.45,.35], t:'Terang di semua band sehingga semua indeks mendekati 0. Awan yang lolos mask menurunkan NDVI rata-rata, seolah-olah vegetasi berkurang.'}
+];
+var cur = 0;
+function nd(a,b){ return (a-b)/(a+b); }
+function draw(){
+  var W=640,H=320,L=50,R=20,T=20,B=40, svg=document.getElementById('sig');
+  var x=function(i){ return L + i*(W-L-R)/5; }, y=function(v){ return T + (1-v/0.7)*(H-T-B); };
+  var h='';
+  [0,.1,.2,.3,.4,.5,.6,.7].forEach(function(v){ h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="ax"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" class="mut">'+v.toFixed(1)+'</text>'; });
+  BANDS.forEach(function(b,i){ h+='<text x="'+x(i)+'" y="'+(H-15)+'" text-anchor="middle" font-size="12">'+b+'</text>'; });
+  S.forEach(function(s,j){
+    var p=s.r.map(function(v,i){ return x(i)+','+y(v); }).join(' ');
+    h+='<polyline points="'+p+'" fill="none" stroke="'+s.c+'" stroke-width="'+(j===cur?4:1.5)+'" opacity="'+(j===cur?1:.3)+'"/>';
+    if(j===cur) s.r.forEach(function(v,i){ h+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="5" fill="'+s.c+'"/>'; });
+  });
+  svg.innerHTML=h;
+  var r=S[cur].r;
+  meter('m-ndvi','NDVI (NIR vs Red)',nd(r[3],r[2]));
+  meter('m-ndbi','NDBI (SWIR1 vs NIR)',nd(r[4],r[3]));
+  meter('m-mndwi','MNDWI (Green vs SWIR1)',nd(r[1],r[4]));
+  meter('m-ndwi','NDWI McFeeters (Green vs NIR)',nd(r[1],r[3]));
+  document.getElementById('simnote').innerHTML='<b>'+S[cur].n+':</b> '+S[cur].t;
+  document.querySelectorAll('#surf button').forEach(function(b,i){ b.classList.toggle('on',i===cur); });
+}
+function meter(id,label,v){
+  document.getElementById(id).innerHTML='<div class="lbl"><span>'+label+'</span><b>'+v.toFixed(2)+'</b></div><div class="track"><div class="pin" style="left:'+((v+1)/2*100)+'%"></div></div>';
+}
+document.getElementById('surf').innerHTML=S.map(function(s,i){ return '<button data-i="'+i+'"><i style="background:'+s.c+'"></i>'+s.n+'</button>'; }).join('');
+document.querySelectorAll('#surf button').forEach(function(b){ b.onclick=function(){ cur=+b.dataset.i; draw(); }; });
+draw();
+
+// ---------- band helper ----------
+var B={
+  s2:{blue:'B2',green:'B3',red:'B4',nir:'B8',swir1:'B11',swir2:'B12',scale:'× 0.0001',coll:'COPERNICUS/S2_SR_HARMONIZED'},
+  l89:{blue:'SR_B2',green:'SR_B3',red:'SR_B4',nir:'SR_B5',swir1:'SR_B6',swir2:'SR_B7',scale:'× 0.0000275 − 0.2',coll:'LANDSAT/LC08 | LC09/C02/T1_L2'},
+  l57:{blue:'SR_B1',green:'SR_B2',red:'SR_B3',nir:'SR_B4',swir1:'SR_B5',swir2:'SR_B7',scale:'× 0.0000275 − 0.2',coll:'LANDSAT/LT05 | LE07/C02/T1_L2'},
+  modis:{blue:'sur_refl_b03',green:'sur_refl_b04',red:'sur_refl_b01',nir:'sur_refl_b02',swir1:'sur_refl_b06',swir2:'sur_refl_b07',scale:'× 0.0001',coll:'MODIS/061/MOD09A1'}
+};
+var I={
+  ndvi:{a:'nir',b:'red',name:'NDVI',note:'Vegetasi; > 0,6 vegetasi rapat.'},
+  ndbi:{a:'swir1',b:'nir',name:'NDBI',note:'Terbangun; tanah terbuka juga positif.'},
+  ndwi:{a:'green',b:'nir',name:'NDWI',note:'Air terbuka (McFeeters); di kota lebih baik MNDWI.'},
+  mndwi:{a:'green',b:'swir1',name:'MNDWI',note:'Air permukaan; tahan noise bangunan.'},
+  nbr:{a:'nir',b:'swir2',name:'NBR',note:'Bekas terbakar; dipakai sebagai dNBR (sebelum − sesudah), lihat Bab 7.'},
+  evi:{name:'EVI',note:'Tidak jenuh di hutan rapat; butuh reflektansi 0–1.'}
+};
+function render(){
+  var s=B[selSensor.value], k=selIdx.value, ix=I[k], h;
+  if(k==='evi'){
+    h='<div class="formula">2.5 × ('+s.nir+' − '+s.red+') / ('+s.nir+' + 6×'+s.red+' − 7.5×'+s.blue+' + 1)</div><br><code>img.expression("2.5*((N-R)/(N+6*R-7.5*B+1))", {N: img.select("'+s.nir+'"), R: img.select("'+s.red+'"), B: img.select("'+s.blue+'")})</code>';
+  } else {
+    h='<div class="formula">'+ix.name+' = ('+s[ix.a]+' − '+s[ix.b]+') / ('+s[ix.a]+' + '+s[ix.b]+')</div><br><code>img.normalizedDifference(["'+s[ix.a]+'", "'+s[ix.b]+'"]).rename("'+ix.name+'")</code>';
+  }
+  h+='<p style="margin:10px 0 0"><span class="tag">'+s.coll+'</span><span class="tag w">skala '+s.scale+'</span> '+ix.note+'</p>';
+  idxOut.innerHTML=h;
+}
+selSensor.onchange=render; selIdx.onchange=render; render();
+</script>
+</body>
+</html>

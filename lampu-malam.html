@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Lampu malam (VIIRS) — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 4 · Sosial-ekonomi</div>
+    <h1>Lampu malam: mengukur aktivitas dari luar angkasa</h1>
+    <p>Cahaya buatan di malam hari berkorelasi dengan kepadatan penduduk, elektrifikasi, dan aktivitas ekonomi. Karena itu data ini banyak dipakai ekonom sebagai proksi PDB di wilayah yang datanya terbatas. Tapi tidak semua cahaya adalah ekonomi.</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Memilih produk VIIRS yang tepat (bulanan, tahunan, harian)</li>
+      <li>Membersihkan noise, awan, gas flare, dan kapal</li>
+      <li>Menghitung Sum of Lights per wilayah</li>
+      <li>Membaca hasilnya dengan batasan yang jujur</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="konsep">
+  <h2>Apa yang direkam sensor?</h2>
+  <p class="sub">Sensor Day/Night Band (DNB) pada satelit VIIRS sangat peka, sampai bisa menangkap cahaya lampu jalan dari ketinggian 830 km.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Satelit Suomi-NPP (sejak 2011), kemudian NOAA-20 dan NOAA-21, lewat di atas Indonesia sekitar pukul 01.30 dini hari. Pada jam itu, sumber cahaya utama adalah lampu kota, jalan, industri, dan pelabuhan. Ada juga cahaya yang "bukan ekonomi": api kebakaran, nyala gas (flare) di kilang minyak, lampu kapal nelayan, cahaya bulan, dan pantulan awan.</p>
+      <p>Satuannya <b>radiansi</b>: nanoWatt per cm² per steradian (nW/cm²/sr). Sebagai gambaran kasar: desa remang-remang mungkin 0,5–2; pinggiran kota 5–20; pusat kota besar seperti Jakarta bisa di atas 50–100.</p>
+      <p>Sebelum VIIRS ada <b>DMSP-OLS</b> (1992–2013). Datanya lebih kasar (~1 km), tidak terkalibrasi, dan "mentok" di nilai 63 di pusat kota (saturasi). DMSP dan VIIRS <b>tidak bisa disambung langsung</b> tanpa harmonisasi.</p>
+    </div>
+    <div class="box info"><b>Kenapa ekonom suka data ini?</b>
+      <p>Lampu malam tersedia seragam untuk seluruh dunia, bulanan, sampai tingkat desa, dan tidak bergantung pada kualitas statistik resmi. Studi seperti Henderson, Storeygard & Weil (2012) menunjukkan pertumbuhan cahaya berkorelasi dengan pertumbuhan PDB. Tapi korelasinya lebih lemah di wilayah perdesaan dan sektor pertanian, yang memang tidak banyak menyalakan lampu.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="produk">
+  <h2>Memilih produk</h2>
+  <p class="sub">Ada beberapa produk turunan VIIRS dengan tingkat pembersihan berbeda. Semakin bersih, semakin sedikit kerja manualmu.</p>
+  <div class="grid2">
+    <div class="card pick"><span class="badge">default antarwilayah</span><h4>VNL tahunan (Annual VIIRS Nighttime Lights)</h4>
+      <p>Komposit tahunan dari Earth Observation Group. Sudah dibuang: api, aurora, outlier sementara, dan cahaya latar. Gunakan band <code>average_masked</code>.</p>
+      <p><code>NOAA/VIIRS/DNB/ANNUAL_V21</code> (atau <code>ANNUAL_V22</code>, cek katalog) · 2012→</p>
+      <div class="meta">Pakai untuk perbandingan antar-kabupaten dan antartahun.</div></div>
+    <div class="card"><h4>Bulanan dengan koreksi stray light (VCMSLCFG)</h4>
+      <p>Rata-rata bulanan dari malam-malam bebas awan. Band <code>avg_rad</code> (radiansi) dan <code>cf_cvg</code> (jumlah malam bebas awan). Masih perlu dibersihkan sendiri.</p>
+      <p><code>NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG</code> · 2014→</p>
+      <div class="meta">Pakai untuk pola musiman atau dampak peristiwa per bulan.</div></div>
+    <div class="card"><h4>Black Marble harian (VNP46A2)</h4>
+      <p>Produk NASA yang sudah dikoreksi cahaya bulan, sudut pandang, dan atmosfer, plus versi yang celahnya diisi (<code>Gap_Filled_DNB_BRDF_Corrected_NTL</code>).</p>
+      <p><code>NASA/VIIRS/002/VNP46A2</code></p>
+      <div class="meta">Pakai untuk peristiwa: pemadaman listrik, bencana, Lebaran, pandemi.</div></div>
+    <div class="card"><h4>DMSP-OLS (sejarah)</h4>
+      <p>Satu-satunya pilihan untuk sebelum 2012. Nilai 0–63 tanpa satuan fisik, jenuh di kota.</p>
+      <p><code>NOAA/DMSP-OLS/NIGHTTIME_LIGHTS</code> · 1992–2013</p>
+      <div class="meta">Butuh interkalibrasi antar-satelit dan harmonisasi dengan VIIRS (misalnya data Li et al. 2020).</div></div>
+  </div>
+  <div class="box id"><b>Konteks Indonesia</b><p>Di musim hujan, banyak piksel hanya punya 0–3 malam bebas awan per bulan, sehingga data bulanan bolong atau noisy. Untuk analisis antarwilayah, produk <b>tahunan</b> jauh lebih andal. Kalau butuh bulanan, pertimbangkan rata-rata beberapa bulan musim kemarau.</p></div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="bersih">
+  <h2>Membersihkan data bulanan, langkah demi langkah</h2>
+  <p class="sub">Produk bulanan masih mentah. Lima langkah ini mengubahnya menjadi data yang layak dianalisis.</p>
+  <div class="steps">
+    <div><b>Cek jumlah malam bebas awan</b>Buang piksel dengan <code>cf_cvg</code> terlalu kecil (misalnya &lt; 3 malam). Rata-rata dari 1 malam sangat tidak stabil.</div>
+    <div><b>Nol-kan nilai negatif</b>Koreksi latar bisa membuat radiansi sedikit negatif di daerah gelap. Set jadi 0.</div>
+    <div><b>Buang noise latar</b>Piksel di bawah ambang kecil (0,3–0,5 nW) biasanya noise, bukan lampu. Set jadi 0. Uji beberapa ambang.</div>
+    <div><b>Buang sumber non-ekonomi</b>Gas flare, kebakaran, dan kapal di laut (lihat di bawah).</div>
+    <div><b>Agregasi</b>Rata-ratakan per tahun/musim, lalu hitung Sum of Lights per wilayah.</div>
+  </div>
+
+  <h3 id="nonekonomi">Cahaya yang bukan aktivitas ekonomi</h3>
+  <div class="grid3">
+    <div class="card"><h4>🔥 Gas flare</h4><p>Nyala gas di ladang minyak dan kilang (Kalimantan Timur, Riau, Natuna, lepas pantai Jawa) sangat terang dan konstan. Bisa membuat kabupaten penghasil migas tampak lebih "makmur" dari kenyataannya. Mask dengan VNL <code>average_masked</code> atau poligon lokasi flare.</p></div>
+    <div class="card"><h4>🌋 Kebakaran</h4><p>Karhutla di Sumatra dan Kalimantan (Agustus–Oktober) menghasilkan lonjakan cahaya sementara. Produk tahunan sudah membuangnya; untuk data bulanan, silangkan dengan data hotspot (Bab 7).</p></div>
+    <div class="card"><h4>🚤 Kapal nelayan</h4><p>Kapal penangkap cumi memakai lampu sangat terang dan terlihat jelas di laut. Clip analisis ke daratan (dengan buffer garis pantai kecil supaya kota pelabuhan tetap terhitung).</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: VNL tahunan & pembersihan data bulanan <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// 1) Produk tahunan — sudah bersih, cukup pilih band average_masked
+var vnl = ee.ImageCollection('NOAA/VIIRS/DNB/ANNUAL_V21')
+  .filterDate('2021-01-01', '2022-01-01').first()
+  .select('average_masked');
+
+// 2) Produk bulanan + pembersihan manual
+var BG = 0.5;      // ambang noise latar (nW/cm²/sr) — uji juga 0.3 dan 1.0
+var MIN_CF = 3;    // minimal malam bebas awan per bulan
+
+var ntl = ee.ImageCollection('NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG')
+  .filterDate('2024-01-01', '2025-01-01')
+  .map(function(i) {
+    var rad = i.select('avg_rad').max(0);          // negatif → 0
+    rad = rad.where(rad.lt(BG), 0);                // noise latar → 0
+    return rad.updateMask(i.select('cf_cvg').gte(MIN_CF))
+              .rename('rad').copyProperties(i, ['system:time_start']);
+  });
+var ntl2024 = ntl.mean();
+
+// 3) Batasi ke daratan (buang kapal di laut)
+var darat = ee.Image('JRC/GSW1_4/GlobalSurfaceWater').select('occurrence')
+  .unmask(0).lt(90);
+ntl2024 = ntl2024.updateMask(darat).clip(aoi);
+
+Map.addLayer(ntl2024, {min: 0, max: 40, palette: ['black', '#3b2a6b', '#f9c74f', 'white']}, 'Lampu malam 2024');</code></pre>
+  </details>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="sol">
+  <h2>Dari peta ke angka: Sum of Lights</h2>
+  <p class="sub">Cara meringkas lampu malam per wilayah menentukan apa yang sebenarnya kamu ukur.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Ada dua ukuran utama:</p>
+      <ul>
+        <li><b>Sum of Lights (SOL)</b>: jumlah radiansi seluruh piksel di wilayah (dikali luas piksel). Mengukur <i>besarnya</i> aktivitas total, mirip PDB. Kabupaten besar dengan banyak kota kecil bisa punya SOL tinggi.</li>
+        <li><b>Rata-rata radiansi</b>: SOL dibagi luas wilayah. Mengukur <i>intensitas</i>, mirip PDB per km². Kota kecil yang padat akan tinggi.</li>
+      </ul>
+      <p>Untuk regresi ekonomi, SOL biasanya ditransformasi log: <code>log(1 + SOL)</code>, karena distribusinya sangat timpang (beberapa kota sangat terang, banyak wilayah redup).</p>
+      <p>Ukuran tambahan yang berguna: <b>luas area terang</b> (piksel &gt; ambang tertentu) sebagai proksi luas urban, dan <b>persentase penduduk di piksel terang</b> sebagai proksi elektrifikasi.</p>
+    </div>
+    <div>
+      <div class="box warn"><b>Batasan yang perlu ditulis di laporan</b>
+        <ul>
+          <li><b>Blooming:</b> cahaya menyebar ke piksel sekitar (~1–2 km), sehingga area terang lebih luas dari kota sebenarnya.</li>
+          <li><b>Nol ≠ tidak ada ekonomi:</b> desa dengan lampu redup bisa tidak terdeteksi. Pertanian, perikanan, dan perkebunan tidak banyak menyala di malam hari.</li>
+          <li><b>Jenis lampu:</b> penggantian lampu jalan ke LED (lebih biru) bisa mengubah radiansi yang terekam tanpa perubahan ekonomi.</li>
+          <li><b>Jam 01.30:</b> aktivitas malam tidak sama dengan aktivitas siang.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <details class="code"><summary>Kode: SOL & intensitas per kabupaten, Black Marble untuk peristiwa <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">var kab = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM0_NAME', 'Indonesia'));
+
+// Radiansi × luas piksel (km²), lalu dijumlah per kabupaten
+var solImg = vnl.multiply(ee.Image.pixelArea().divide(1e6)).rename('sol');
+var hasil = solImg.reduceRegions({
+  collection: kab, reducer: ee.Reducer.sum().setOutputs(['sol']),
+  scale: 463.83, tileScale: 4
+});
+// Tambahkan rata-rata radiansi (intensitas) ke tabel yang sama
+hasil = vnl.reduceRegions({
+  collection: hasil, reducer: ee.Reducer.mean().setOutputs(['rad_mean']),
+  scale: 463.83, tileScale: 4
+});
+Export.table.toDrive({collection: hasil, description: 'ntl_kab', fileFormat: 'CSV'});
+
+// Black Marble harian: contoh sebelum vs saat Lebaran 2024 (10 April)
+var bm = ee.ImageCollection('NASA/VIIRS/002/VNP46A2')
+  .map(function(i) {
+    return i.select('Gap_Filled_DNB_BRDF_Corrected_NTL')
+            .updateMask(i.select('Mandatory_Quality_Flag').lte(1));
+  });
+var sebelum = bm.filterDate('2024-03-01', '2024-03-31').median();
+var saat    = bm.filterDate('2024-04-08', '2024-04-15').median();
+var perubahan = saat.subtract(sebelum).divide(sebelum.add(1));
+// Cek faktor skala & arti flag VNP46A2 di halaman katalog sebelum final.</code></pre>
+  </details>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 4</h4>
+    <ul>
+      <li>VIIRS DNB mengukur radiansi malam (nW/cm²/sr) sekitar pukul 01.30.</li>
+      <li>Tahunan (<code>average_masked</code>) untuk antarwilayah; bulanan untuk musiman (bersihkan sendiri); Black Marble untuk peristiwa.</li>
+      <li>Bersihkan: malam bebas awan, nilai negatif, noise latar, gas flare, kebakaran, kapal.</li>
+      <li>SOL untuk ukuran total, rata-rata radiansi untuk intensitas; log-transform untuk regresi.</li>
+      <li>Jangan sambung DMSP dan VIIRS tanpa harmonisasi.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: Elvidge et al. (2017, 2021) VIIRS Nighttime Lights; Román et al. (2018) Black Marble; Henderson, Storeygard & Weil (2012); Li et al. (2020) harmonisasi DMSP–VIIRS.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

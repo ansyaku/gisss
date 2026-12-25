@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Topografi & kemiringan lereng — gisss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<aside class="toc" id="toc"></aside>
+<main>
+
+<header class="hero">
+  <div>
+    <div class="kicker">Bab 6 · Bentang alam</div>
+    <h1>Topografi: ketinggian, kemiringan lereng, dan turunannya</h1>
+    <p>Ketinggian dan lereng memengaruhi hampir semua hal: suhu, risiko longsor dan banjir, kesesuaian lahan, biaya membangun jalan, hingga aksesibilitas. Semuanya diturunkan dari satu jenis data: model elevasi digital (DEM).</p>
+  </div>
+  <div class="learn">
+    <h4>Setelah bab ini kamu bisa</h4>
+    <ul>
+      <li>Membedakan DSM dan DTM, dan memilih DEM yang tepat</li>
+      <li>Menghitung lereng tanpa jebakan proyeksi</li>
+      <li>Mengklasifikasikan lereng sesuai pedoman Indonesia</li>
+      <li>Memakai turunan topografi: aspek, TPI, HAND</li>
+    </ul>
+  </div>
+</header>
+
+<!-- ================================================= -->
+<section class="ch" id="dem">
+  <h2>DEM: peta ketinggian dalam bentuk grid</h2>
+  <p class="sub">Setiap piksel DEM berisi satu angka: ketinggian dalam meter di atas permukaan laut rata-rata.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>DEM global dibuat dari radar (SRTM, Copernicus) atau citra optik stereo (ALOS). Satelit radar mengukur jarak ke <b>permukaan pertama</b> yang dipantulkan, yaitu puncak pohon dan atap bangunan, bukan tanah di bawahnya.</p>
+      <p>Karena itu ada dua jenis model:</p>
+      <ul>
+        <li><b>DSM (Digital Surface Model)</b>: ketinggian permukaan, termasuk pohon dan bangunan. SRTM, Copernicus GLO-30, dan ALOS adalah DSM.</li>
+        <li><b>DTM (Digital Terrain Model)</b>: ketinggian tanah saja, pohon dan bangunan "dihapus". FABDEM dan MERIT DEM adalah DTM hasil koreksi.</li>
+      </ul>
+      <p>Di hutan tropis Indonesia dengan kanopi 25–40 m, perbedaannya sangat besar. Batas antara hutan dan sawah di DSM bisa terlihat seperti "tebing" setinggi 30 m, padahal tanahnya datar. Ini mengacaukan perhitungan lereng dan aliran air.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 400 220" role="img" aria-label="Perbedaan DSM dan DTM">
+        <path d="M10 180 Q100 170 200 175 T390 165 L390 210 L10 210 Z" fill="#a0784a" opacity=".5"/>
+        <g fill="#2e8b57"><circle cx="50" cy="120" r="22"/><circle cx="85" cy="112" r="25"/><circle cx="120" cy="122" r="22"/></g>
+        <g fill="#7a5b3a"><rect x="47" y="138" width="6" height="40"/><rect x="82" y="135" width="6" height="42"/><rect x="117" y="142" width="6" height="36"/></g>
+        <g fill="#b5542b"><rect x="260" y="130" width="35" height="45"/><rect x="305" y="110" width="30" height="62"/></g>
+        <path d="M10 118 L30 100 L85 88 L140 102 L160 172 L255 172 L258 128 L298 128 L300 108 L338 108 L340 166 L390 163" fill="none" stroke="#c0392b" stroke-width="3"/>
+        <path d="M10 180 Q100 170 200 175 T390 165" fill="none" stroke="#1b2420" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <text x="20" y="80" font-size="13" font-weight="700" style="fill:#c0392b">DSM (radar)</text>
+        <text x="170" y="200" font-size="13" font-weight="700">DTM (tanah)</text>
+      </svg>
+      <figcaption>DSM (merah) mengikuti puncak pohon dan atap, DTM (putus-putus) mengikuti tanah. Untuk banjir dan hidrologi, yang dibutuhkan DTM.</figcaption>
+    </figure>
+  </div>
+
+  <h3 id="pilih">Memilih DEM</h3>
+  <div class="grid3">
+    <div class="card pick"><span class="badge">terbaik untuk Indonesia</span><h4>DEMNAS (BIG)</h4>
+      <p>Resolusi ~8 m, dari gabungan data radar (IFSAR, TerraSAR-X), ALOS, dan titik kontrol. Paling detail untuk seluruh Indonesia.</p>
+      <div class="meta">Unduh per tile dari tanahair.indonesia.go.id, gabungkan, lalu unggah ke Earth Engine sebagai asset. Sebagian wilayah masih bersifat DSM; periksa sambungan antar-tile.</div></div>
+    <div class="card"><h4>Copernicus GLO-30</h4>
+      <p>30 m, DSM dari misi TanDEM-X (2011–2015). Umumnya DEM global 30 m paling akurat.</p>
+      <p><code>COPERNICUS/DEM/GLO30</code> (koleksi, band <code>DEM</code>)</p></div>
+    <div class="card"><h4>FABDEM</h4>
+      <p>30 m, turunan Copernicus yang pohon dan bangunannya sudah dihapus dengan machine learning, sehingga menjadi <b>DTM</b>.</p>
+      <p>Katalog komunitas: <code>projects/sat-io/open-datasets/FABDEM</code></p>
+      <div class="meta">Pilihan baik untuk banjir dan hidrologi. Lisensi non-komersial.</div></div>
+    <div class="card"><h4>SRTM / NASADEM</h4>
+      <p>30 m, DSM dari misi pesawat ulang-alik Februari 2000. Paling banyak dipakai di literatur. NASADEM adalah versi yang diproses ulang dengan lebih sedikit celah.</p>
+      <p><code>USGS/SRTMGL1_003</code>, <code>NASA/NASADEM_HGT/001</code></p></div>
+    <div class="card"><h4>ALOS AW3D30</h4>
+      <p>30 m, DSM dari citra stereo optik Jepang (2006–2011). Bagus di pegunungan, bisa bolong di area yang selalu berawan.</p>
+      <p><code>JAXA/ALOS/AW3D30/V3_2</code> (koleksi, band <code>DSM</code>)</p></div>
+    <div class="card"><h4>MERIT DEM & MERIT Hydro</h4>
+      <p>90 m, DTM terkoreksi. MERIT Hydro menyediakan arah aliran, luas tangkapan hulu, lebar sungai, dan HAND.</p>
+      <p><code>MERIT/DEM/v1_0_3</code>, <code>MERIT/Hydro/v1_0_1</code></p></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="lereng">
+  <h2>Kemiringan lereng</h2>
+  <p class="sub">Lereng adalah seberapa cepat ketinggian berubah antar-piksel bertetangga.</p>
+  <div class="cols">
+    <div class="prose">
+      <p>Untuk setiap piksel, Earth Engine membandingkan ketinggian dengan piksel-piksel di sekitarnya dan menghitung sudut kemiringan dalam <b>derajat</b> (0° = datar, 90° = tegak). Banyak pedoman di Indonesia memakai <b>persen</b>: kenaikan vertikal per 100 m horizontal. Konversinya:</p>
+      <div class="formula">lereng (%) = tan(lereng °) × 100<small>45° = 100%; 8% ≈ 4,6°; 40% ≈ 21,8°</small></div>
+      <p>Klasifikasi yang umum dipakai di Indonesia mengacu pada kriteria kawasan hutan (SK Mentan No. 837/1980 dan 683/1981) dan banyak dipakai dalam tata ruang serta kesesuaian lahan:</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Kelas</th><th>Lereng (%)</th><th>Lereng (°)</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag" style="background:#1a9850;color:#fff">I</span></td><td>0–8</td><td>0–4,6</td><td>Datar</td></tr>
+          <tr><td><span class="tag" style="background:#a6d96a;color:#000">II</span></td><td>8–15</td><td>4,6–8,5</td><td>Landai</td></tr>
+          <tr><td><span class="tag" style="background:#fee08b;color:#000">III</span></td><td>15–25</td><td>8,5–14</td><td>Agak curam</td></tr>
+          <tr><td><span class="tag" style="background:#f46d43;color:#fff">IV</span></td><td>25–40</td><td>14–21,8</td><td>Curam</td></tr>
+          <tr><td><span class="tag" style="background:#a50026;color:#fff">V</span></td><td>&gt; 40</td><td>&gt; 21,8</td><td>Sangat curam (indikasi kawasan lindung)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <div class="box bad"><b>Jebakan proyeksi saat menghitung lereng</b>
+        <p>Fungsi <code>ee.Terrain.slope()</code> menghitung jarak antar-piksel dari <b>proyeksi gambar input</b>. Copernicus GLO-30 dan ALOS disimpan sebagai koleksi banyak tile. Begitu digabung dengan <code>.mosaic()</code>, hasilnya kehilangan proyeksi asli dan memakai default 1° (~111 km). Akibatnya lereng yang dihitung tidak masuk akal.</p>
+        <p><b>Solusinya:</b> ambil proyeksi dari salah satu tile, lalu pasang ke mosaic dengan <code>.setDefaultProjection(proj)</code> sebelum menghitung lereng. SRTM tidak bermasalah karena disimpan sebagai satu gambar.</p>
+      </div>
+      <div class="box warn"><b>Lereng bergantung resolusi</b><p>DEM 90 m "meratakan" bukit kecil sehingga lerengnya lebih landai daripada DEM 8 m di lokasi yang sama. Jangan membandingkan lereng yang dihitung dari DEM berbeda.</p></div>
+    </div>
+  </div>
+
+  <h3 id="lereng-setting">Hal lain yang perlu diperhatikan</h3>
+  <div class="grid3">
+    <div class="card"><h4>Noise di dataran rendah</h4><p>DEM radar punya galat ±2–5 m. Di dataran pantai yang datar, galat ini memunculkan lereng acak. Haluskan DEM (rata-rata 3×3) sebelum menghitung lereng, atau abaikan lereng &lt; 2%.</p></div>
+    <div class="card"><h4>Datum vertikal</h4><p>SRTM memakai geoid EGM96, Copernicus EGM2008; selisihnya bisa beberapa meter. Penting untuk analisis pesisir dan kenaikan muka laut. Jangan campur DEM dengan datum berbeda.</p></div>
+    <div class="card"><h4>Ringkasan per wilayah</h4><p>"Rata-rata lereng kabupaten" kurang informatif karena gunung dan dataran saling menutupi. Laporkan <b>persentase luas per kelas lereng</b>, dan untuk ketinggian: rata-rata, median, minimum, maksimum.</p></div>
+  </div>
+</section>
+
+<!-- ================================================= -->
+<section class="ch" id="turunan">
+  <h2>Turunan topografi lain</h2>
+  <p class="sub">Dari DEM yang sama kita bisa menurunkan banyak variabel bentang alam.</p>
+  <div class="grid3">
+    <div class="card"><h4>Aspek</h4><p>Arah hadap lereng (0–360°, 0 = utara). Memengaruhi penyinaran matahari dan kelembapan. Di dekat khatulistiwa pengaruhnya lebih kecil daripada di lintang tinggi.</p></div>
+    <div class="card"><h4>Hillshade</h4><p>Simulasi bayangan bukit dari arah matahari tertentu. Murni untuk visualisasi agar relief terlihat jelas di peta.</p></div>
+    <div class="card"><h4>TPI (Topographic Position Index)</h4><p>Ketinggian piksel dikurangi rata-rata sekitarnya. Positif = punggungan/puncak, negatif = lembah. Berguna untuk memetakan bentuk lahan.</p></div>
+    <div class="card"><h4>HAND (Height Above Nearest Drainage)</h4><p>Tinggi piksel di atas sungai terdekat yang menjadi tempat airnya mengalir. Piksel dengan HAND rendah (&lt; 5–10 m) lebih rawan banjir. Tersedia di MERIT Hydro (band <code>hnd</code>).</p></div>
+    <div class="card"><h4>TWI (Topographic Wetness Index)</h4><p>Kombinasi luas tangkapan hulu dan lereng: tempat air cenderung berkumpul. Dihitung di luar Earth Engine (WhiteboxTools, SAGA) atau dari MERIT Hydro.</p></div>
+    <div class="card"><h4>Bentuk lahan</h4><p>Klasifikasi siap pakai: <code>CSP/ERGo/1_0/Global/SRTM_landforms</code> (puncak, lereng atas, lembah, dataran, dll.).</p></div>
+  </div>
+
+  <details class="code"><summary>Kode: DEM, lereng, kelas lereng, statistik per kabupaten, TPI, HAND <span class="lang">Earth Engine JS</span></summary>
+<pre><code class="js">// --- A) SRTM: satu gambar, proyeksi aman ---
+var srtm = ee.Image('USGS/SRTMGL1_003').select('elevation');
+var slopeSrtm = ee.Terrain.slope(srtm);        // derajat
+var aspek     = ee.Terrain.aspect(srtm);
+var hillshade = ee.Terrain.hillshade(srtm);
+
+// --- B) Copernicus GLO-30: koleksi → WAJIB setDefaultProjection ---
+var glo  = ee.ImageCollection('COPERNICUS/DEM/GLO30').filterBounds(aoi).select('DEM');
+var proj = glo.first().projection();
+var dem  = glo.mosaic().setDefaultProjection(proj).clip(aoi);
+var slope = ee.Terrain.slope(dem);
+
+// Derajat → persen, lalu kelas I–V
+var slopePct = slope.multiply(Math.PI / 180).tan().multiply(100).rename('slope_pct');
+var kelas = ee.Image(1)
+  .where(slopePct.gte(8), 2)
+  .where(slopePct.gte(15), 3)
+  .where(slopePct.gte(25), 4)
+  .where(slopePct.gte(40), 5)
+  .updateMask(slopePct.mask()).rename('kelas_lereng');
+
+// Luas (km²) per kelas lereng per kabupaten
+var kab = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM1_NAME', 'Jawa Barat'));
+var luasKelas = ee.Image.pixelArea().divide(1e6).addBands(kelas).reduceRegions({
+  collection: kab,
+  reducer: ee.Reducer.sum().group({groupField: 1, groupName: 'kelas'}),
+  scale: 30, tileScale: 4
+});
+
+// Statistik ketinggian per kabupaten
+var statElev = dem.reduceRegions({
+  collection: kab,
+  reducer: ee.Reducer.mean().combine(ee.Reducer.minMax(), null, true)
+                            .combine(ee.Reducer.median(), null, true),
+  scale: 30, tileScale: 4
+});
+
+// TPI: tinggi piksel − rata-rata radius 300 m
+var tpi = dem.subtract(dem.focalMean(300, 'circle', 'meters')).rename('TPI');
+
+// HAND & luas tangkapan hulu dari MERIT Hydro (90 m)
+var merit = ee.Image('MERIT/Hydro/v1_0_1');
+var hand  = merit.select('hnd');     // meter di atas drainase terdekat
+var upa   = merit.select('upa');     // luas tangkapan hulu (km²)
+
+// Ekspor lereng di UTM agar ukuran piksel benar
+Export.image.toDrive({image: slopePct, description: 'lereng_persen', region: aoi,
+  scale: 30, crs: 'EPSG:32748', maxPixels: 1e13});
+
+Map.addLayer(hillshade, {min: 0, max: 255}, 'Hillshade');
+Map.addLayer(kelas, {min: 1, max: 5,
+  palette: ['#1a9850', '#a6d96a', '#fee08b', '#f46d43', '#a50026']}, 'Kelas lereng');</code></pre>
+  </details>
+  <div class="box info"><b>Memakai DEMNAS di Earth Engine</b><p>Unduh tile per wilayah, gabungkan menjadi satu GeoTIFF di QGIS atau GDAL (<code>gdalbuildvrt</code> lalu <code>gdal_translate</code>), dan unggah sebagai asset. Karena berasal dari satu file, proyeksinya tersimpan dan lereng bisa langsung dihitung tanpa <code>setDefaultProjection</code>.</p></div>
+
+  <div class="summary">
+    <h4>Ringkasan Bab 6</h4>
+    <ul>
+      <li>DSM (radar/optik) termasuk pohon dan bangunan; DTM hanya tanah. Untuk banjir & hidrologi pakai DTM.</li>
+      <li>DEMNAS paling detail untuk Indonesia; Copernicus GLO-30 DEM global terbaik; FABDEM untuk DTM.</li>
+      <li>Lereng: derajat dari Earth Engine, konversi ke persen untuk kelas I–V.</li>
+      <li>Pasang <code>setDefaultProjection</code> setelah <code>mosaic()</code> sebelum menghitung lereng.</li>
+      <li>Laporkan % luas per kelas lereng, bukan rata-rata lereng saja.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="pager" id="pager"></div>
+<footer>Rujukan: BIG DEMNAS; Copernicus DEM Product Handbook; Hawker et al. (2022) FABDEM; Yamazaki et al. (2019) MERIT Hydro; Nobre et al. (2011) HAND; SK Mentan No. 837/Kpts/Um/11/1980.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
