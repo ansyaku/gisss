@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Filter & Setting Data GIS — NDVI, NDBI, NDWI, Hujan, Suhu, Lampu Malam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f5; --panel:#ffffff; --ink:#1b2420; --muted:#5d6b64; --line:#e1e6e2;
+    --accent:#1f7a55; --accent-soft:#e4f2eb; --warn:#a15c07; --warn-soft:#fdf1df;
+    --bad:#b23a3a; --bad-soft:#fbe9e9; --code:#0f1a15; --code-ink:#d9efe3;
+    --veg:#2e8b57; --bui:#b5542b; --wat:#2b6cb0; --rain:#3a7ca5; --temp:#c2410c; --ntl:#6b46c1; --img:#4a5568;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1412; --panel:#161d1a; --ink:#e4ebe7; --muted:#9aaba2; --line:#26302b;
+      --accent:#4fc08d; --accent-soft:#183026; --warn:#f0b35a; --warn-soft:#2e2414;
+      --bad:#f08a8a; --bad-soft:#321b1b; --code:#0a0f0d; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:15.5px}
+  a{color:var(--accent)}
+  code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+  :not(pre)>code{background:var(--accent-soft);padding:.08em .38em;border-radius:4px}
+  .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;max-width:1680px;margin:0 auto;padding:0 24px}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 0 40px}
+  nav .brand{font-weight:700;font-size:1.05rem;margin-bottom:4px}
+  nav .sub{color:var(--muted);font-size:.85rem;margin-bottom:18px}
+  nav a{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:.93rem}
+  nav a:hover,nav a.on{background:var(--accent-soft)}
+  nav .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  nav .grp{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 10px 4px}
+  main{padding:28px 0 80px;min-width:0}
+  header.hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin-bottom:22px}
+  header.hero h1{margin:0 0 6px;font-size:1.75rem;line-height:1.25}
+  header.hero p{margin:0;color:var(--muted);max-width:110ch}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 11px;color:var(--muted)}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 30px;margin-bottom:22px;scroll-margin-top:12px}
+  section h2{margin:0 0 4px;font-size:1.35rem;display:flex;align-items:center;gap:10px}
+  section h2 .dot{width:12px;height:12px;border-radius:50%}
+  section .lead{color:var(--muted);margin:0 0 16px}
+  h3{font-size:1.05rem;margin:22px 0 8px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .card h4{margin:0 0 6px;font-size:.98rem}
+  .card p{margin:0}
+  .formula{font-family:"JetBrains Mono",monospace;background:var(--accent-soft);border-radius:8px;padding:10px 14px;font-size:.95rem;margin:8px 0}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;margin:6px 0 4px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:700;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+  .tbl{overflow-x:auto}
+  ul.check{list-style:none;padding:0;margin:6px 0}
+  ul.check li{position:relative;padding:4px 0 4px 26px}
+  ul.check li::before{content:"✓";position:absolute;left:4px;color:var(--accent);font-weight:700}
+  .note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .warn{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .bad{border-left:4px solid var(--bad);background:var(--bad-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .codebox{position:relative;margin:10px 0}
+  pre{background:var(--code);color:var(--code-ink);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:0;line-height:1.5}
+  .copy{position:absolute;top:8px;right:8px;font:500 .75rem "DM Sans",sans-serif;background:#ffffff1f;color:#e8f5ee;border:1px solid #ffffff33;border-radius:6px;padding:3px 9px;cursor:pointer}
+  .copy:hover{background:#ffffff33}
+  pre .c{color:#7f9c8c} pre .s{color:#f2c98a} pre .k{color:#8fd3ff}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+  details summary{cursor:pointer;font-weight:500}
+  .tool{display:grid;grid-template-columns:auto auto 1fr;gap:12px;align-items:end;margin:8px 0 12px}
+  .tool label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:3px}
+  select{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .out{border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+  .out .formula{margin:4px 0 8px}
+  .tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:500;margin-right:4px}
+  .tag.w{background:var(--warn-soft);color:var(--warn)}
+  .scale{height:14px;border-radius:7px;margin:6px 0 2px}
+  .scale-lbl{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+  footer{color:var(--muted);font-size:.85rem;padding:10px 4px}
+  @media (max-width:900px){ .wrap{grid-template-columns:1fr} nav{position:static;height:auto;padding-bottom:0} .tool{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav id="toc">
+  <div class="brand">gisss</div>
+  <div class="sub">Filter & setting data penginderaan jauh</div>
+  <div class="grp">Dasar</div>
+  <a href="#ringkas"><span class="dot" style="background:var(--accent)"></span>Ringkasan dataset</a>
+  <a href="#umum"><span class="dot" style="background:var(--accent)"></span>Prinsip umum</a>
+  <a href="#citra"><span class="dot" style="background:var(--img)"></span>Data citra (optik)</a>
+  <div class="grp">Indeks spektral</div>
+  <a href="#band"><span class="dot" style="background:var(--accent)"></span>Pemetaan band</a>
+  <a href="#ndvi"><span class="dot" style="background:var(--veg)"></span>NDVI</a>
+  <a href="#ndbi"><span class="dot" style="background:var(--bui)"></span>NDBI</a>
+  <a href="#ndwi"><span class="dot" style="background:var(--wat)"></span>NDWI / MNDWI</a>
+  <div class="grp">Iklim & sosial-ekonomi</div>
+  <a href="#hujan"><span class="dot" style="background:var(--rain)"></span>Curah hujan</a>
+  <a href="#suhu"><span class="dot" style="background:var(--temp)"></span>Temperatur</a>
+  <a href="#ntl"><span class="dot" style="background:var(--ntl)"></span>Lampu malam (VIIRS)</a>
+  <div class="grp">Penutup</div>
+  <a href="#zonal"><span class="dot" style="background:var(--accent)"></span>Agregasi ke wilayah</a>
+  <a href="#jebakan"><span class="dot" style="background:var(--bad)"></span>Jebakan umum</a>
+  <a href="#checklist"><span class="dot" style="background:var(--accent)"></span>Checklist</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Filter & setting yang perlu diperhatikan: NDVI, NDBI, NDWI, citra, curah hujan, temperatur, dan lampu malam</h1>
+  <p>Panduan praktis untuk menarik data dari Google Earth Engine (Sentinel-2, Landsat 8/9, MODIS, CHIRPS, GPM IMERG, ERA5-Land, VIIRS). Fokusnya pada keputusan yang paling sering bikin hasil salah: masking awan, faktor skala, satuan, resolusi, komposit temporal, dan agregasi ke wilayah administrasi. Konteks contoh: Indonesia (tropis, berawan tinggi).</p>
+  <div class="chips">
+    <span class="chip">Google Earth Engine (JavaScript)</span>
+    <span class="chip">Sentinel-2 SR Harmonized</span>
+    <span class="chip">Landsat Collection 2 Level-2</span>
+    <span class="chip">MODIS 061</span>
+    <span class="chip">CHIRPS · IMERG V07 · ERA5-Land</span>
+    <span class="chip">VIIRS DNB · Black Marble</span>
+  </div>
+</header>
+
+<!-- ============ RINGKASAN ============ -->
+<section id="ringkas">
+  <h2><span class="dot" style="background:var(--accent)"></span>Ringkasan dataset yang disarankan</h2>
+  <p class="lead">Satu tabel untuk memilih sumber. ID koleksi adalah ID di katalog Earth Engine; cek halaman katalog untuk rentang tanggal terbaru.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Variabel</th><th>Dataset utama</th><th>ID Earth Engine</th><th>Resolusi</th><th>Temporal</th><th>Skala / satuan</th><th>Masking / QA</th></tr></thead>
+    <tbody>
+      <tr><td><b>Citra optik</b></td><td>Sentinel-2 L2A</td><td><code>COPERNICUS/S2_SR_HARMONIZED</code></td><td>10 m (B2–B4, B8), 20 m (B5–B7, B8A, B11, B12)</td><td>~5 hari, 2017→</td><td>reflektansi × 0.0001</td><td>Cloud Score+ <code>cs_cdf ≥ 0.6</code> atau SCL</td></tr>
+      <tr><td></td><td>Landsat 8 / 9 L2</td><td><code>LANDSAT/LC08/C02/T1_L2</code>, <code>LANDSAT/LC09/C02/T1_L2</code></td><td>30 m</td><td>16 hari/satelit (8 hari gabungan), L8 2013→, L9 2021→</td><td>SR × 0.0000275 − 0.2</td><td><code>QA_PIXEL</code> bit 0–4, <code>QA_RADSAT</code></td></tr>
+      <tr><td></td><td>Landsat 5 / 7 L2 (historis)</td><td><code>LANDSAT/LT05/C02/T1_L2</code>, <code>LANDSAT/LE07/C02/T1_L2</code></td><td>30 m</td><td>1984–2012 / 1999→</td><td>sama dengan L8</td><td>L7 SLC-off sejak 31 Mei 2003 (garis kosong)</td></tr>
+      <tr><td><b>NDVI siap pakai</b></td><td>MODIS Terra VI</td><td><code>MODIS/061/MOD13Q1</code></td><td>250 m</td><td>16 hari, 2000→</td><td>NDVI × 0.0001</td><td><code>SummaryQA</code> ≤ 1</td></tr>
+      <tr><td><b>Curah hujan</b></td><td>CHIRPS</td><td><code>UCSB-CHG/CHIRPS/DAILY</code></td><td>0.05° (~5.5 km)</td><td>harian, 1981→</td><td>mm/hari</td><td>tidak ada; validasi stasiun BMKG</td></tr>
+      <tr><td></td><td>GPM IMERG V07</td><td><code>NASA/GPM_L3/IMERG_V07</code></td><td>0.1° (~11 km)</td><td>30 menit, 2000→</td><td><b>mm/jam</b> (laju)</td><td><code>probabilityLiquidPrecipitation</code>, versi Final</td></tr>
+      <tr><td></td><td>ERA5-Land</td><td><code>ECMWF/ERA5_LAND/DAILY_AGGR</code></td><td>0.1° (~11 km)</td><td>harian, 1950→</td><td><b>meter</b> (× 1000 → mm)</td><td>reanalisis, bias di topografi kompleks</td></tr>
+      <tr><td><b>Suhu permukaan (LST)</b></td><td>MODIS LST</td><td><code>MODIS/061/MOD11A2</code> (Terra), <code>MODIS/061/MYD11A2</code> (Aqua)</td><td>1 km</td><td>8 hari, 2000→ / 2002→</td><td>× 0.02 → Kelvin</td><td><code>QC_Day</code>/<code>QC_Night</code> bit 0–1</td></tr>
+      <tr><td></td><td>Landsat Surface Temp.</td><td>band <code>ST_B10</code> (L8/9)</td><td>30 m (aslinya 100 m)</td><td>16 hari</td><td>× 0.00341802 + 149.0 → K</td><td><code>QA_PIXEL</code>, <code>ST_QA</code></td></tr>
+      <tr><td><b>Suhu udara</b></td><td>ERA5-Land</td><td><code>ECMWF/ERA5_LAND/DAILY_AGGR</code> → <code>temperature_2m</code></td><td>0.1°</td><td>harian</td><td>Kelvin</td><td>—</td></tr>
+      <tr><td><b>Lampu malam</b></td><td>VIIRS DNB bulanan</td><td><code>NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG</code></td><td>15″ (~460 m)</td><td>bulanan, 2014→</td><td>nW/cm²/sr</td><td><code>cf_cvg</code> (jumlah malam bebas awan)</td></tr>
+      <tr><td></td><td>VIIRS VNL tahunan</td><td><code>NOAA/VIIRS/DNB/ANNUAL_V21</code> / <code>ANNUAL_V22</code></td><td>15″</td><td>tahunan, 2012→</td><td>nW/cm²/sr</td><td>pakai band <code>average_masked</code></td></tr>
+      <tr><td></td><td>NASA Black Marble</td><td><code>NASA/VIIRS/002/VNP46A2</code></td><td>15″</td><td>harian</td><td>nW/cm²/sr</td><td><code>Mandatory_Quality_Flag</code>, <code>QF_Cloud_Mask</code></td></tr>
+      <tr><td></td><td>DMSP-OLS (sebelum 2014)</td><td><code>NOAA/DMSP-OLS/NIGHTTIME_LIGHTS</code></td><td>30″ (~1 km)</td><td>tahunan, 1992–2013</td><td>DN 0–63 (tanpa kalibrasi)</td><td>saturasi di kota; perlu interkalibrasi</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ UMUM ============ -->
+<section id="umum">
+  <h2><span class="dot" style="background:var(--accent)"></span>Prinsip umum (berlaku untuk semua variabel)</h2>
+  <p class="lead">Tujuh keputusan yang harus eksplisit sebelum menarik data apa pun.</p>
+  <div class="grid3">
+    <div class="card"><h4>1. AOI & batas wilayah</h4><p>Pakai batas resmi yang sama untuk semua variabel (BPS / Badan Informasi Geospasial, atau <code>FAO/GAUL/2015/level2</code> bila perlu cepat). Buffer kecil (≈1 piksel) mencegah piksel tepi hilang saat clip.</p></div>
+    <div class="card"><h4>2. Periode & musim</h4><p>Indonesia: musim kemarau ≈ Jun–Sep (lebih sedikit awan), hujan ≈ Nov–Mar. Bandingkan antartahun pada <b>jendela musim yang sama</b>, jangan campur kemarau vs hujan.</p></div>
+    <div class="card"><h4>3. Masking awan</h4><p>Filter metadata (<code>CLOUDY_PIXEL_PERCENTAGE</code>, <code>CLOUD_COVER</code>) hanya membuang <i>scene</i>. Tetap wajib mask <b>per piksel</b> (Cloud Score+, QA_PIXEL), karena scene 20% berawan bisa 100% berawan di AOI Anda.</p></div>
+    <div class="card"><h4>4. Faktor skala & offset</h4><p>Nilai mentah adalah integer. Terapkan scale/offset <b>sebelum</b> menghitung indeks, terutama Landsat C2 yang punya offset −0.2 (kalau lupa, NDVI bergeser).</p></div>
+    <div class="card"><h4>5. Komposit temporal</h4><p><code>median()</code> untuk citra/indeks (tahan sisa awan & bayangan); <code>sum()</code> untuk total hujan; <code>mean()</code> untuk suhu & radiansi. <code>qualityMosaic('NDVI')</code> bila ingin puncak kehijauan.</p></div>
+    <div class="card"><h4>6. Skala & proyeksi</h4><p>Hasil komposit kehilangan proyeksi aslinya (default EPSG:4326, 1°). Selalu set <code>scale</code> dan <code>crs</code> di <code>reduceRegion</code> / <code>Export</code> sesuai resolusi sumber (10, 30, 1000 m, dst).</p></div>
+    <div class="card"><h4>7. Konsistensi antarsensor</h4><p>Jangan sambung seri Landsat 7 → 8 → Sentinel-2 tanpa harmonisasi (koefisien Roy et al. 2016 untuk ETM+→OLI; HLS untuk L–S2). Lebih aman: satu sensor untuk satu seri.</p></div>
+    <div class="card"><h4>8. Jumlah observasi valid</h4><p>Simpan juga peta <b>count</b> piksel valid. Komposit dari 1–2 observasi tidak sebanding dengan komposit dari 20 observasi.</p></div>
+    <div class="card"><h4>9. Validasi</h4><p>Cek visual true-color, bandingkan dengan produk referensi (ESA WorldCover, Dynamic World, JRC Global Surface Water) dan data stasiun (BMKG) untuk iklim.</p></div>
+  </div>
+</section>
+
+<!-- ============ CITRA ============ -->
+<section id="citra">
+  <h2><span class="dot" style="background:var(--img)"></span>Data citra optik: Sentinel-2 vs Landsat</h2>
+  <p class="lead">Basis untuk NDVI, NDBI, NDWI. Pilih sensor dulu, baru indeks.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Sentinel-2 (pilih jika periode ≥ 2017 dan butuh detail)</h4>
+      <ul class="check">
+        <li>Koleksi: <code>COPERNICUS/S2_SR_HARMONIZED</code>. Versi <i>harmonized</i> sudah mengoreksi offset +1000 DN pada baseline 04.00 (sejak 25 Jan 2022); jangan pakai <code>S2_SR</code> lama untuk deret waktu.</li>
+        <li>Filter scene: <code>CLOUDY_PIXEL_PERCENTAGE &lt; 60–80</code> (longgar saja, mask per piksel yang menentukan).</li>
+        <li>Mask piksel: <b>Cloud Score+</b> (<code>GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED</code>), band <code>cs_cdf</code>, ambang 0.5–0.65. Lebih baik dari QA60 dan SCL untuk awan tipis & bayangan.</li>
+        <li>Alternatif: SCL buang kelas 3 (bayangan), 8, 9 (awan), 10 (cirrus), 11 (salju).</li>
+        <li>Band 20 m (B11, B12, B8A) di-resample ke 10 m saat dihitung bersama B8; hasil NDBI/MNDWI efektifnya 20 m.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Landsat 8/9 (pilih untuk deret panjang atau suhu)</h4>
+      <ul class="check">
+        <li>Koleksi: <code>LANDSAT/LC08/C02/T1_L2</code> + <code>LANDSAT/LC09/C02/T1_L2</code> (gabung dengan <code>.merge()</code>). Tier 1 saja.</li>
+        <li>Filter scene: <code>CLOUD_COVER &lt; 60–70</code>.</li>
+        <li>Mask <code>QA_PIXEL</code>: bit 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow (bit 5 salju, opsional). Mask <code>QA_RADSAT == 0</code> (piksel jenuh).</li>
+        <li>Scale SR: <code>× 0.0000275 − 0.2</code>; suhu <code>ST_B10 × 0.00341802 + 149.0</code> (Kelvin).</li>
+        <li>Seri sebelum 2013 pakai Landsat 5 TM (1984–2011). Landsat 7 setelah 2003 punya celah garis (SLC-off): isi dengan komposit multi-tanggal.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>Khusus Indonesia:</b> tutupan awan sering &gt; 70%. Pakai jendela komposit panjang (3–6 bulan atau setahun musim kemarau), gabungkan L8+L9, atau pertimbangkan <b>Sentinel-1 SAR</b> (<code>COPERNICUS/S1_GRD</code>, tembus awan) khusus untuk pemetaan air dan genangan.</div>
+
+  <h3>Kode: koleksi Sentinel-2 bersih (Cloud Score+)</h3>
+  <div class="codebox"><pre><code><span class="k">var</span> aoi = ee.FeatureCollection(<span class="s">'FAO/GAUL/2015/level2'</span>)
+  .filter(ee.Filter.eq(<span class="s">'ADM2_NAME'</span>, <span class="s">'Kota Bandung'</span>)).geometry();
+
+<span class="k">var</span> csPlus = ee.ImageCollection(<span class="s">'GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED'</span>);
+<span class="k">var</span> CLEAR = 0.60;  <span class="c">// naikkan (0.65) jika masih ada awan tipis, turunkan (0.5) jika piksel terlalu sedikit</span>
+
+<span class="k">var</span> s2 = ee.ImageCollection(<span class="s">'COPERNICUS/S2_SR_HARMONIZED'</span>)
+  .filterBounds(aoi)
+  .filterDate(<span class="s">'2024-06-01'</span>, <span class="s">'2024-09-30'</span>)          <span class="c">// musim kemarau</span>
+  .filter(ee.Filter.lt(<span class="s">'CLOUDY_PIXEL_PERCENTAGE'</span>, 80))
+  .linkCollection(csPlus, [<span class="s">'cs_cdf'</span>])
+  .map(<span class="k">function</span>(img) {
+    <span class="k">return</span> img.updateMask(img.select(<span class="s">'cs_cdf'</span>).gte(CLEAR))
+              .select(<span class="s">'B.*'</span>).multiply(0.0001)           <span class="c">// ke reflektansi 0–1</span>
+              .copyProperties(img, [<span class="s">'system:time_start'</span>]);
+  });
+
+<span class="k">var</span> s2med = s2.median().clip(aoi);
+<span class="k">var</span> nValid = s2.select(<span class="s">'B4'</span>).count().clip(aoi);     <span class="c">// jumlah observasi valid per piksel</span>
+Map.addLayer(s2med, {bands:[<span class="s">'B4'</span>,<span class="s">'B3'</span>,<span class="s">'B2'</span>], min:0, max:0.3}, <span class="s">'S2 true color'</span>);</code></pre></div>
+
+  <h3>Kode: koleksi Landsat 8+9 bersih</h3>
+  <div class="codebox"><pre><code><span class="k">function</span> prepL89(img) {
+  <span class="k">var</span> qa   = img.select(<span class="s">'QA_PIXEL'</span>);
+  <span class="k">var</span> mask = qa.bitwiseAnd(parseInt(<span class="s">'11111'</span>, 2)).eq(0);   <span class="c">// bit 0–4: fill, dilated cloud, cirrus, cloud, shadow</span>
+  <span class="k">var</span> sat  = img.select(<span class="s">'QA_RADSAT'</span>).eq(0);
+  <span class="k">var</span> sr   = img.select(<span class="s">'SR_B.'</span>).multiply(0.0000275).add(-0.2);
+  <span class="k">var</span> st   = img.select(<span class="s">'ST_B10'</span>).multiply(0.00341802).add(149.0).subtract(273.15).rename(<span class="s">'LST_C'</span>);
+  <span class="k">return</span> img.addBands(sr, <span class="k">null</span>, <span class="k">true</span>).addBands(st)
+            .updateMask(mask).updateMask(sat);
+}
+
+<span class="k">var</span> l89 = ee.ImageCollection(<span class="s">'LANDSAT/LC08/C02/T1_L2'</span>)
+  .merge(ee.ImageCollection(<span class="s">'LANDSAT/LC09/C02/T1_L2'</span>))
+  .filterBounds(aoi)
+  .filterDate(<span class="s">'2024-01-01'</span>, <span class="s">'2024-12-31'</span>)
+  .filter(ee.Filter.lt(<span class="s">'CLOUD_COVER'</span>, 70))
+  .map(prepL89);
+
+<span class="k">var</span> l89med = l89.median().clip(aoi);</code></pre></div>
+</section>
+
+<!-- ============ BAND MAP ============ -->
+<section id="band">
+  <h2><span class="dot" style="background:var(--accent)"></span>Pemetaan band per sensor</h2>
+  <p class="lead">Nama band beda antar sensor. Kesalahan paling umum: memakai rumus Landsat 8 untuk Landsat 5/7.</p>
+  <div class="tool">
+    <div><label for="selSensor">Sensor</label>
+      <select id="selSensor">
+        <option value="s2">Sentinel-2 (S2_SR_HARMONIZED)</option>
+        <option value="l89">Landsat 8 / 9 (OLI)</option>
+        <option value="l57">Landsat 5 / 7 (TM / ETM+)</option>
+        <option value="modis">MODIS (MOD09A1)</option>
+      </select></div>
+    <div><label for="selIdx">Indeks</label>
+      <select id="selIdx">
+        <option value="ndvi">NDVI</option>
+        <option value="ndbi">NDBI</option>
+        <option value="ndwi">NDWI (McFeeters)</option>
+        <option value="mndwi">MNDWI</option>
+        <option value="evi">EVI</option>
+      </select></div>
+    <div class="out" id="idxOut"></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Kanal</th><th>Sentinel-2</th><th>Landsat 8/9</th><th>Landsat 5/7</th><th>MODIS (MOD09A1)</th></tr></thead>
+    <tbody>
+      <tr><td>Blue</td><td>B2 (10 m)</td><td>SR_B2</td><td>SR_B1</td><td>sur_refl_b03</td></tr>
+      <tr><td>Green</td><td>B3 (10 m)</td><td>SR_B3</td><td>SR_B2</td><td>sur_refl_b04</td></tr>
+      <tr><td>Red</td><td>B4 (10 m)</td><td>SR_B4</td><td>SR_B3</td><td>sur_refl_b01</td></tr>
+      <tr><td>NIR</td><td>B8 (10 m) / B8A (20 m, sempit)</td><td>SR_B5</td><td>SR_B4</td><td>sur_refl_b02</td></tr>
+      <tr><td>SWIR1 (~1.6 µm)</td><td>B11 (20 m)</td><td>SR_B6</td><td>SR_B5</td><td>sur_refl_b06</td></tr>
+      <tr><td>SWIR2 (~2.2 µm)</td><td>B12 (20 m)</td><td>SR_B7</td><td>SR_B7</td><td>sur_refl_b07</td></tr>
+      <tr><td>Thermal</td><td>—</td><td>ST_B10</td><td>ST_B6</td><td>(pakai MOD11)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ NDVI ============ -->
+<section id="ndvi">
+  <h2><span class="dot" style="background:var(--veg)"></span>NDVI — kerapatan vegetasi</h2>
+  <p class="lead">Indeks vegetasi paling umum; cepat jenuh di hutan rapat.</p>
+  <div class="formula">NDVI = (NIR − Red) / (NIR + Red)</div>
+  <div class="scale" style="background:linear-gradient(90deg,#2b6cb0,#d9c9a3 45%,#c7e59a 60%,#2e8b57 80%,#0d4d2b)"></div>
+  <div class="scale-lbl"><span>−1 air</span><span>0 tanah/bangunan</span><span>0.2–0.4 vegetasi jarang</span><span>0.6+ vegetasi rapat</span><span>1</span></div>
+  <div class="grid2" style="margin-top:14px">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Mask awan wajib.</b> Awan punya NDVI ≈ 0 dan menurunkan nilai rata-rata; bayangan awan menghasilkan nilai acak.</li>
+        <li><b>Mask air</b> (NDVI &lt; 0 atau MNDWI &gt; 0) sebelum merata-ratakan ke kecamatan/kabupaten pesisir.</li>
+        <li><b>Komposit:</b> <code>median</code> untuk kondisi umum; <code>max</code> / <code>qualityMosaic</code> untuk puncak musim tanam (max-NDVI komposit juga menekan sisa awan).</li>
+        <li><b>Musim:</b> sawah berubah drastis (tergenang → hijau → panen). Untuk pertanian, pakai deret waktu, bukan satu komposit.</li>
+        <li><b>Saturasi:</b> NDVI &gt; 0.8 di hutan tropis sulit dibedakan; pakai <b>EVI</b> atau NIRv bila fokus ke hutan/biomassa.</li>
+        <li><b>Antarsensor:</b> NDVI Sentinel-2 dan Landsat berbeda sedikit (lebar band NIR berbeda). Jangan sambung tanpa kalibrasi.</li>
+        <li><b>Alternatif siap pakai:</b> <code>MODIS/061/MOD13Q1</code> (250 m, 16 hari, sudah komposit & QA). Skala <code>× 0.0001</code>, pakai <code>SummaryQA ≤ 1</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// Sentinel-2 (sudah diskala 0–1 di langkah sebelumnya)</span>
+<span class="k">var</span> ndviS2 = s2med.normalizedDifference([<span class="s">'B8'</span>, <span class="s">'B4'</span>]).rename(<span class="s">'NDVI'</span>);
+
+<span class="c">// Landsat 8/9 — HARUS sudah diskala (× 0.0000275 − 0.2)</span>
+<span class="k">var</span> ndviL = l89med.normalizedDifference([<span class="s">'SR_B5'</span>, <span class="s">'SR_B4'</span>]).rename(<span class="s">'NDVI'</span>);
+
+<span class="c">// Deret waktu: hitung per citra lalu komposit (lebih benar daripada NDVI dari komposit band)</span>
+<span class="k">var</span> ndviTS = s2.map(<span class="k">function</span>(i){
+  <span class="k">return</span> i.normalizedDifference([<span class="s">'B8'</span>,<span class="s">'B4'</span>]).rename(<span class="s">'NDVI'</span>)
+          .copyProperties(i, [<span class="s">'system:time_start'</span>]);
+});
+print(ui.Chart.image.series(ndviTS, aoi, ee.Reducer.median(), 20));
+
+<span class="c">// MODIS MOD13Q1 siap pakai</span>
+<span class="k">var</span> mod = ee.ImageCollection(<span class="s">'MODIS/061/MOD13Q1'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>,<span class="s">'2024-12-31'</span>)
+  .map(<span class="k">function</span>(i){
+    <span class="k">return</span> i.select(<span class="s">'NDVI'</span>).multiply(0.0001)
+            .updateMask(i.select(<span class="s">'SummaryQA'</span>).lte(1));
+  });
+
+Map.addLayer(ndviS2, {min:0, max:0.8, palette:[<span class="s">'#d9c9a3'</span>,<span class="s">'#c7e59a'</span>,<span class="s">'#2e8b57'</span>,<span class="s">'#0d4d2b'</span>]}, <span class="s">'NDVI'</span>);</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NDBI ============ -->
+<section id="ndbi">
+  <h2><span class="dot" style="background:var(--bui)"></span>NDBI — area terbangun</h2>
+  <p class="lead">Memanfaatkan pantulan SWIR yang tinggi pada permukaan terbangun. Paling banyak salah tafsir dari ketiga indeks.</p>
+  <div class="formula">NDBI = (SWIR1 − NIR) / (SWIR1 + NIR)</div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Tanah terbuka & lahan bera juga positif.</b> Sawah setelah panen, tambang, pasir pantai bisa terbaca “terbangun”. Kombinasikan: <code>BU = NDBI − NDVI</code>, lalu mask air (MNDWI &gt; 0).</li>
+        <li><b>Pilih musim saat sawah hijau</b> (bukan saat bera) agar lahan pertanian tidak tercampur dengan bangunan.</li>
+        <li><b>Resolusi efektif 20 m (S2) / 30 m (Landsat)</b>; rumah kecil di permukiman perdesaan sering tidak terdeteksi.</li>
+        <li><b>Ambang:</b> tidak ada ambang universal. Gunakan Otsu per wilayah atau kalibrasi dengan sampel, jangan pakai “NDBI &gt; 0” mentah.</li>
+        <li><b>Atap logam/genteng</b> punya respons SWIR berbeda; validasi dengan citra resolusi tinggi.</li>
+        <li><b>Untuk luas terbangun, pertimbangkan produk jadi:</b> ESA WorldCover (<code>ESA/WorldCover/v200</code>, 10 m, 2021), Dynamic World (<code>GOOGLE/DYNAMICWORLD/V1</code>, kelas <i>built</i>, near-real-time), GHSL (<code>JRC/GHSL/P2023A/GHS_BUILT_S</code>, deret 1975–2030).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// Sentinel-2: B11 (20 m) vs B8 (10 m)</span>
+<span class="k">var</span> ndbi  = s2med.normalizedDifference([<span class="s">'B11'</span>, <span class="s">'B8'</span>]).rename(<span class="s">'NDBI'</span>);
+<span class="k">var</span> ndvi  = s2med.normalizedDifference([<span class="s">'B8'</span>,  <span class="s">'B4'</span>]);
+<span class="k">var</span> mndwi = s2med.normalizedDifference([<span class="s">'B3'</span>,  <span class="s">'B11'</span>]);
+
+<span class="c">// Built-up index yang lebih bersih</span>
+<span class="k">var</span> bu = ndbi.subtract(ndvi).rename(<span class="s">'BU'</span>)
+  .updateMask(mndwi.lt(0));                         <span class="c">// buang air</span>
+
+<span class="c">// Ambang Otsu sederhana dari histogram AOI</span>
+<span class="k">var</span> hist = bu.reduceRegion({reducer: ee.Reducer.histogram(255),
+  geometry: aoi, scale: 20, maxPixels: 1e10}).get(<span class="s">'BU'</span>);
+<span class="c">// ... terapkan fungsi otsu(hist) lalu bu.gt(threshold)</span>
+
+<span class="c">// Landsat 8/9</span>
+<span class="k">var</span> ndbiL = l89med.normalizedDifference([<span class="s">'SR_B6'</span>, <span class="s">'SR_B5'</span>]);</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NDWI ============ -->
+<section id="ndwi">
+  <h2><span class="dot" style="background:var(--wat)"></span>NDWI / MNDWI — air permukaan</h2>
+  <p class="lead">Ada <b>dua</b> “NDWI” berbeda di literatur. Tulis rumus yang Anda pakai di metodologi.</p>
+  <div class="grid3">
+    <div class="card"><h4>NDWI McFeeters (1996)</h4><div class="formula">(Green − NIR) / (Green + NIR)</div><p>Badan air terbuka. Di kota sering salah: atap & bayangan bangunan ikut positif.</p></div>
+    <div class="card"><h4>MNDWI Xu (2006)</h4><div class="formula">(Green − SWIR1) / (Green + SWIR1)</div><p><b>Disarankan</b> untuk air di wilayah urban/campuran; menekan noise bangunan.</p></div>
+    <div class="card"><h4>NDWI Gao (1996)</h4><div class="formula">(NIR − SWIR1) / (NIR + SWIR1)</div><p>Bukan air permukaan: ini <b>kandungan air vegetasi</b> (kekeringan daun). Jangan tertukar.</p></div>
+  </div>
+  <div class="grid2" style="margin-top:6px">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Ambang 0</b> adalah titik awal; air keruh/sungai berlumpur sering di −0.1 s/d 0.1. Pakai Otsu atau kalibrasi lokal.</li>
+        <li><b>Bayangan awan & bayangan topografi</b> terbaca sebagai air. Mask bayangan (Cloud Score+/QA bit 4) dan buang lereng curam (SRTM <code>USGS/SRTMGL1_003</code>, slope &gt; 10–15°) atau gunakan HAND.</li>
+        <li><b>Banjir/genangan:</b> optik gagal saat hujan karena awan. Pakai <b>Sentinel-1</b> VV (dB), ambang ≈ −15 s/d −18 dB, filter speckle (focal median), bandingkan sebelum vs sesudah.</li>
+        <li><b>Sawah tergenang</b> (awal tanam) terdeteksi sebagai air: pisahkan dengan deret waktu atau mask lahan sawah.</li>
+        <li><b>Referensi:</b> JRC Global Surface Water (<code>JRC/GSW1_4/GlobalSurfaceWater</code>, band <code>occurrence</code>) untuk air permanen vs musiman.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// Sentinel-2</span>
+<span class="k">var</span> ndwi  = s2med.normalizedDifference([<span class="s">'B3'</span>, <span class="s">'B8'</span>]).rename(<span class="s">'NDWI'</span>);
+<span class="k">var</span> mndwi = s2med.normalizedDifference([<span class="s">'B3'</span>, <span class="s">'B11'</span>]).rename(<span class="s">'MNDWI'</span>);
+
+<span class="c">// Landsat 8/9</span>
+<span class="k">var</span> mndwiL = l89med.normalizedDifference([<span class="s">'SR_B3'</span>, <span class="s">'SR_B6'</span>]);
+
+<span class="c">// Buang lereng curam (bayangan topografi)</span>
+<span class="k">var</span> slope = ee.Terrain.slope(ee.Image(<span class="s">'USGS/SRTMGL1_003'</span>));
+<span class="k">var</span> water = mndwi.gt(0).updateMask(slope.lt(15)).selfMask();
+
+<span class="c">// Sentinel-1 untuk kondisi berawan / banjir</span>
+<span class="k">var</span> s1 = ee.ImageCollection(<span class="s">'COPERNICUS/S1_GRD'</span>)
+  .filterBounds(aoi).filterDate(<span class="s">'2024-12-01'</span>, <span class="s">'2024-12-31'</span>)
+  .filter(ee.Filter.eq(<span class="s">'instrumentMode'</span>, <span class="s">'IW'</span>))
+  .filter(ee.Filter.listContains(<span class="s">'transmitterReceiverPolarisation'</span>, <span class="s">'VV'</span>))
+  .select(<span class="s">'VV'</span>);
+<span class="k">var</span> vv = s1.median().focalMedian(30, <span class="s">'circle'</span>, <span class="s">'meters'</span>);
+<span class="k">var</span> waterSAR = vv.lt(-16).selfMask();</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HUJAN ============ -->
+<section id="hujan">
+  <h2><span class="dot" style="background:var(--rain)"></span>Curah hujan</h2>
+  <p class="lead">Kesalahan terbesar ada di satuan dan cara agregasi waktu, bukan di pilihan dataset.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Dataset</th><th>Kelebihan</th><th>Kekurangan</th><th>Satuan asli → mm</th><th>Agregasi bulanan</th></tr></thead>
+    <tbody>
+      <tr><td><b>CHIRPS Daily</b></td><td>Deret panjang (1981→), 5.5 km, sudah dipadukan dengan data stasiun; standar untuk studi kekeringan & ekonomi.</td><td>Hanya 50°LS–50°LU; hujan ekstrem harian cenderung di-<i>smooth</i>; lag rilis ~3 minggu (versi final).</td><td>mm/hari → langsung</td><td><code>.sum()</code></td></tr>
+      <tr><td><b>GPM IMERG V07</b></td><td>Resolusi waktu tinggi (30 menit), bagus untuk intensitas dan kejadian ekstrem.</td><td>11 km; bias di pegunungan; versi Early/Late kurang akurat dari Final.</td><td><b>mm/jam</b> per 30 menit → × 0.5 per citra</td><td><code>.map(x0.5).sum()</code></td></tr>
+      <tr><td><b>ERA5-Land</b></td><td>Konsisten secara fisik dengan suhu, kelembapan, angin; 1950→.</td><td>Model (reanalisis), bukan observasi; konvektif tropis sering kurang tepat.</td><td><b>meter</b> → × 1000</td><td><code>.sum()</code> dari DAILY_AGGR</td></tr>
+      <tr><td><b>TerraClimate</b></td><td>Bulanan ~4 km, ada variabel neraca air (PDSI, defisit).</td><td>Bulanan saja; rilis tahunan.</td><td>mm (band <code>pr</code>)</td><td>langsung</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Total vs rata-rata:</b> curah hujan bulanan/tahunan = <code>sum()</code> dari data harian. <code>mean()</code> memberi rata-rata harian (mm/hari) — sah, tapi beri label jelas.</li>
+        <li><b>Skala piksel:</b> reduce di skala asli (CHIRPS ≈ 5566 m, IMERG/ERA5 ≈ 11132 m). Kabupaten/kota kecil (mis. kota &lt; 50 km²) hanya tercakup 1–2 piksel: pakai <code>ee.Reducer.mean()</code> dengan bobot area (default), jangan centroid.</li>
+        <li><b>Anomali lebih bermakna dari nilai absolut:</b> hitung baseline klimatologi (mis. 1991–2020) per bulan, lalu anomali atau SPI.</li>
+        <li><b>Hari hujan & ekstrem:</b> jumlah hari ≥ 1 mm, hari ≥ 50 mm (lebat BMKG), Rx1day, CDD (hari kering beruntun) sering lebih relevan daripada total.</li>
+        <li><b>Zona waktu:</b> hari IMERG/ERA5 dalam UTC; hari CHIRPS mengikuti produk. Untuk kejadian harian WIB, geser filter +7 jam.</li>
+        <li><b>Validasi dengan stasiun BMKG</b> (data online BMKG) terutama di daerah bergunung.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// CHIRPS: total bulanan 2024</span>
+<span class="k">var</span> chirps = ee.ImageCollection(<span class="s">'UCSB-CHG/CHIRPS/DAILY'</span>).select(<span class="s">'precipitation'</span>);
+<span class="k">var</span> months = ee.List.sequence(1, 12);
+<span class="k">var</span> monthly = ee.ImageCollection(months.map(<span class="k">function</span>(m){
+  <span class="k">var</span> start = ee.Date.fromYMD(2024, m, 1);
+  <span class="k">return</span> chirps.filterDate(start, start.advance(1, <span class="s">'month'</span>)).sum()
+    .rename(<span class="s">'pr_mm'</span>).set(<span class="s">'month'</span>, m).set(<span class="s">'system:time_start'</span>, start.millis());
+}));
+
+<span class="c">// Hari hujan lebat (≥ 50 mm) dalam setahun</span>
+<span class="k">var</span> heavyDays = chirps.filterDate(<span class="s">'2024-01-01'</span>,<span class="s">'2025-01-01'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.gte(50); }).sum();
+
+<span class="c">// IMERG V07: laju mm/jam per 30 menit → mm</span>
+<span class="k">var</span> imerg = ee.ImageCollection(<span class="s">'NASA/GPM_L3/IMERG_V07'</span>)
+  .filterDate(<span class="s">'2024-12-01'</span>,<span class="s">'2025-01-01'</span>).select(<span class="s">'precipitation'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.multiply(0.5); });
+<span class="k">var</span> imergTotal = imerg.sum();
+
+<span class="c">// ERA5-Land: meter → mm</span>
+<span class="k">var</span> era = ee.ImageCollection(<span class="s">'ECMWF/ERA5_LAND/DAILY_AGGR'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>,<span class="s">'2025-01-01'</span>)
+  .select(<span class="s">'total_precipitation_sum'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.multiply(1000); });</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUHU ============ -->
+<section id="suhu">
+  <h2><span class="dot" style="background:var(--temp)"></span>Temperatur</h2>
+  <p class="lead">Bedakan dulu: <b>suhu permukaan tanah (LST)</b> dari satelit termal ≠ <b>suhu udara 2 m</b> dari stasiun/reanalisis. Di siang hari, LST kota bisa 10–15 °C lebih panas dari suhu udara.</p>
+  <div class="grid3">
+    <div class="card"><h4>MODIS LST (1 km)</h4><p><code>MOD11A1</code> harian / <code>MOD11A2</code> 8-hari (Terra ~10:30 &amp; 22:30), <code>MYD11A2</code> (Aqua ~13:30 &amp; 01:30). Skala <code>× 0.02</code> → K. Paling cocok untuk deret waktu & pulau panas perkotaan skala kota/kabupaten.</p></div>
+    <div class="card"><h4>Landsat ST (30 m)</h4><p><code>ST_B10 × 0.00341802 + 149.0</code> → K. Detail tinggi untuk UHI intra-kota, tapi hanya 1 jam akuisisi (~10:00 WIB) dan jarang bebas awan. Resolusi termal asli 100 m.</p></div>
+    <div class="card"><h4>ERA5-Land suhu udara (11 km)</h4><p><code>temperature_2m</code>, <code>_min</code>, <code>_max</code> (K) di DAILY_AGGR. Kontinu tanpa celah awan; cocok untuk analisis kesehatan/ekonomi (heat days), bukan detail spasial.</p></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Konversi:</b> Kelvin → °C = <code>K − 273.15</code>. Terapkan skala dulu (MODIS × 0.02).</li>
+        <li><b>QC MODIS:</b> pakai <code>QC_Day</code> bit 0–1 = <code>00</code> (kualitas terbaik) atau ≤ <code>01</code>; nilai LST 0 = no data.</li>
+        <li><b>Konsisten waktu lintasan:</b> jangan campur Terra (10:30) dan Aqua (13:30) dalam satu rata-rata tanpa alasan; pisahkan siang vs malam (UHI malam sering lebih kuat).</li>
+        <li><b>Bias langit cerah:</b> LST hanya ada saat cerah → rata-rata cenderung lebih panas dari kondisi sebenarnya. Laporkan jumlah observasi valid.</li>
+        <li><b>Emisivitas & elevasi:</b> bandingkan antarwilayah dengan memperhatikan ketinggian (lapse rate ≈ −6.5 °C/km); kontrol dengan DEM.</li>
+        <li><b>Indikator panas:</b> hari dengan Tmax &gt; ambang (mis. persentil 90 lokal), heat index dengan kelembapan (ERA5 <code>dewpoint_temperature_2m</code>).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// MODIS LST 8-hari, siang, kualitas baik, °C</span>
+<span class="k">var</span> lst = ee.ImageCollection(<span class="s">'MODIS/061/MOD11A2'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>, <span class="s">'2025-01-01'</span>)
+  .map(<span class="k">function</span>(i){
+    <span class="k">var</span> qcOk = i.select(<span class="s">'QC_Day'</span>).bitwiseAnd(3).lte(1);   <span class="c">// bit 0–1 ≤ 01</span>
+    <span class="k">return</span> i.select(<span class="s">'LST_Day_1km'</span>).multiply(0.02).subtract(273.15)
+            .updateMask(qcOk).rename(<span class="s">'LST_C'</span>)
+            .copyProperties(i, [<span class="s">'system:time_start'</span>]);
+  });
+<span class="k">var</span> lstMean = lst.mean().clip(aoi);
+<span class="k">var</span> lstN    = lst.count().clip(aoi);    <span class="c">// jumlah observasi valid</span>
+
+<span class="c">// Landsat LST 30 m (dari prepL89 di atas: band LST_C)</span>
+<span class="k">var</span> lstL = l89.select(<span class="s">'LST_C'</span>).median().clip(aoi);
+
+<span class="c">// ERA5-Land suhu udara harian maksimum, °C</span>
+<span class="k">var</span> tmax = ee.ImageCollection(<span class="s">'ECMWF/ERA5_LAND/DAILY_AGGR'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>, <span class="s">'2025-01-01'</span>)
+  .select(<span class="s">'temperature_2m_max'</span>)
+  .map(<span class="k">function</span>(i){ <span class="k">return</span> i.subtract(273.15); });
+<span class="k">var</span> hotDays = tmax.map(<span class="k">function</span>(i){ <span class="k">return</span> i.gt(33); }).sum();</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NTL ============ -->
+<section id="ntl">
+  <h2><span class="dot" style="background:var(--ntl)"></span>Lampu malam (nighttime lights) — VIIRS</h2>
+  <p class="lead">Proksi aktivitas ekonomi, elektrifikasi, dan urbanisasi. Hasilnya sangat sensitif terhadap pilihan produk dan pembersihan noise.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Produk</th><th>Kapan dipakai</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td><code>VCMSLCFG</code> (bulanan, <i>stray-light corrected</i>)</td><td>Analisis bulanan/musiman</td><td>Lebih lengkap dari <code>VCMCFG</code>; noise lebih tinggi. Band <code>avg_rad</code> + <code>cf_cvg</code>.</td></tr>
+      <tr><td><code>VCMCFG</code> (bulanan, tanpa koreksi stray light)</td><td>Hanya jika butuh kualitas tertinggi</td><td>Di lintang tinggi bulan-bulan musim panas kosong; di Indonesia dampaknya kecil.</td></tr>
+      <tr><td><code>ANNUAL_V21/V22</code> (VNL tahunan)</td><td><b>Default untuk studi antarwilayah/antartahun</b></td><td>Sudah buang api, aurora, outlier sementara, dan latar. Pakai <code>average_masked</code>.</td></tr>
+      <tr><td><code>VNP46A2</code> (Black Marble harian)</td><td>Peristiwa: pemadaman listrik, bencana, Ramadan/Lebaran, COVID</td><td>Terkoreksi BRDF, bulan, atmosfer. Gunakan <code>Gap_Filled_DNB_BRDF_Corrected_NTL</code> + flag kualitas.</td></tr>
+      <tr><td><code>DMSP-OLS</code></td><td>Sebelum 2013</td><td>Saturasi di pusat kota (DN 63), tidak terkalibrasi, resolusi kasar. Jangan disambung langsung dengan VIIRS.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Setting yang perlu diperhatikan</h3>
+      <ul class="check">
+        <li><b>Cloud-free coverage:</b> mask piksel dengan <code>cf_cvg</code> rendah (mis. &lt; 2–3 malam per bulan). Musim hujan di Indonesia membuat data bulanan banyak bolong → lebih aman tahunan atau rata-rata musim kemarau.</li>
+        <li><b>Nilai negatif & noise latar:</b> set <code>avg_rad &lt; 0 → 0</code>; buang latar &lt; ~0.3–0.5 nW/cm²/sr (ambang tergantung studi, uji sensitivitas).</li>
+        <li><b>Gas flare & api:</b> kilang/lepas pantai (Kalimantan Timur, Riau, Natuna) dan kebakaran lahan menghasilkan nilai sangat tinggi yang bukan aktivitas ekonomi. Mask dengan VNL <code>average_masked</code>, polygon flare, atau batasi ke daratan & area terbangun.</li>
+        <li><b>Kapal nelayan:</b> lampu cumi di laut terdeteksi; clip ke daratan (buffer garis pantai).</li>
+        <li><b>Metrik agregat:</b> <i>Sum of Lights</i> (SOL = jumlah radiansi × area) untuk ukuran ekonomi; rata-rata radiansi per km² untuk intensitas; <code>log(1 + SOL)</code> untuk regresi.</li>
+        <li><b>Blooming:</b> cahaya menyebar ke piksel sekitar (~1–2 km) sehingga luas “terang” lebih besar dari kota sebenarnya.</li>
+        <li><b>Jangan mengartikan 0 sebagai tidak ada ekonomi:</b> sensitivitas VIIRS rendah untuk desa dengan lampu redup; kombinasikan dengan data elektrifikasi/BPS.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kode</h3>
+      <div class="codebox"><pre><code><span class="c">// VIIRS tahunan (VNL) — default untuk analisis antarwilayah</span>
+<span class="k">var</span> vnl = ee.ImageCollection(<span class="s">'NOAA/VIIRS/DNB/ANNUAL_V21'</span>)
+  .filterDate(<span class="s">'2021-01-01'</span>, <span class="s">'2022-01-01'</span>).first()
+  .select(<span class="s">'average_masked'</span>);
+
+<span class="c">// VIIRS bulanan dengan pembersihan</span>
+<span class="k">var</span> BG = 0.5;          <span class="c">// ambang latar nW/cm²/sr — uji 0.3 / 0.5 / 1.0</span>
+<span class="k">var</span> MIN_CF = 3;       <span class="c">// minimal malam bebas awan</span>
+<span class="k">var</span> ntl = ee.ImageCollection(<span class="s">'NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG'</span>)
+  .filterDate(<span class="s">'2024-01-01'</span>, <span class="s">'2025-01-01'</span>)
+  .map(<span class="k">function</span>(i){
+    <span class="k">var</span> rad = i.select(<span class="s">'avg_rad'</span>).max(0);                  <span class="c">// negatif → 0</span>
+    rad = rad.where(rad.lt(BG), 0);                            <span class="c">// buang noise latar</span>
+    <span class="k">return</span> rad.updateMask(i.select(<span class="s">'cf_cvg'</span>).gte(MIN_CF))
+              .rename(<span class="s">'rad'</span>).copyProperties(i, [<span class="s">'system:time_start'</span>]);
+  });
+<span class="k">var</span> ntlMean = ntl.mean().clip(aoi);
+
+<span class="c">// Sum of Lights per wilayah (radiansi × luas piksel km²)</span>
+<span class="k">var</span> sol = ntlMean.multiply(ee.Image.pixelArea().divide(1e6))
+  .reduceRegions({collection: kab, reducer: ee.Reducer.sum(), scale: 463.83});
+
+<span class="c">// Black Marble harian (peristiwa)</span>
+<span class="k">var</span> bm = ee.ImageCollection(<span class="s">'NASA/VIIRS/002/VNP46A2'</span>)
+  .filterDate(<span class="s">'2024-04-01'</span>, <span class="s">'2024-04-30'</span>)
+  .map(<span class="k">function</span>(i){
+    <span class="k">return</span> i.select(<span class="s">'Gap_Filled_DNB_BRDF_Corrected_NTL'</span>)
+            .updateMask(i.select(<span class="s">'Mandatory_Quality_Flag'</span>).lte(1));
+  });</code></pre></div>
+    </div>
+  </div>
+  <div class="warn"><b>Cek katalog:</b> faktor skala dan nilai flag Black Marble (<code>VNP46A2</code>) dan ketersediaan <code>ANNUAL_V22</code> bisa berubah antarversi. Selalu buka halaman dataset di katalog Earth Engine sebelum final.</div>
+</section>
+
+<!-- ============ ZONAL ============ -->
+<section id="zonal">
+  <h2><span class="dot" style="background:var(--accent)"></span>Agregasi ke wilayah (kabupaten/kecamatan)</h2>
+  <p class="lead">Langkah terakhir yang menentukan angka di tabel Anda.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Variabel</th><th>Reducer</th><th><code>scale</code> (m)</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td>NDVI / NDBI / NDWI (S2)</td><td>mean atau median; % piksel di atas ambang</td><td>10 (NDVI), 20 (NDBI/MNDWI)</td><td>Mask air/awan dulu; laporkan % piksel valid.</td></tr>
+      <tr><td>NDVI / NDBI / NDWI (Landsat)</td><td>mean / median</td><td>30</td><td></td></tr>
+      <tr><td>Luas terbangun / air</td><td><code>sum</code> dari <code>mask × pixelArea</code></td><td>10–30</td><td>Hasil dalam m² → bagi 1e6 untuk km².</td></tr>
+      <tr><td>Curah hujan</td><td>mean (rata-rata area)</td><td>5566 (CHIRPS), 11132 (IMERG/ERA5)</td><td>Wilayah kecil: pakai skala lebih kecil (mis. 1000) agar piksel parsial tetap terhitung proporsional.</td></tr>
+      <tr><td>LST MODIS</td><td>mean</td><td>1000</td><td>Sertakan count observasi.</td></tr>
+      <tr><td>Lampu malam</td><td>sum (SOL), mean (intensitas)</td><td>463.83</td><td>Pisahkan daratan dari laut.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="codebox"><pre><code><span class="k">var</span> kab = ee.FeatureCollection(<span class="s">'FAO/GAUL/2015/level2'</span>)
+  .filter(ee.Filter.eq(<span class="s">'ADM0_NAME'</span>, <span class="s">'Indonesia'</span>));
+
+<span class="k">var</span> stack = ndviS2.addBands(mndwi);
+<span class="k">var</span> stats = stack.reduceRegions({
+  collection: kab,
+  reducer: ee.Reducer.mean().combine(ee.Reducer.count(), <span class="k">null</span>, <span class="k">true</span>),
+  scale: 20, crs: <span class="s">'EPSG:4326'</span>, tileScale: 4      <span class="c">// tileScale naikkan jika "memory limit exceeded"</span>
+});
+
+Export.table.toDrive({collection: stats, description: <span class="s">'stats_kab'</span>, fileFormat: <span class="s">'CSV'</span>});
+Export.image.toDrive({image: ndviS2, description: <span class="s">'ndvi_s2'</span>, region: aoi,
+  scale: 10, crs: <span class="s">'EPSG:32748'</span>, maxPixels: 1e13});   <span class="c">// UTM 48S (Jawa bagian barat); sesuaikan zona UTM</span></code></pre></div>
+  <div class="note">GAUL 2015 sudah usang untuk pemekaran wilayah. Untuk analisis resmi, unggah batas BPS/BIG terbaru sebagai asset dan pastikan kode wilayah (BPS) ikut terbawa ke hasil.</div>
+</section>
+
+<!-- ============ JEBAKAN ============ -->
+<section id="jebakan">
+  <h2><span class="dot" style="background:var(--bad)"></span>Jebakan umum</h2>
+  <div class="grid2">
+    <div class="bad"><b>Lupa faktor skala Landsat C2.</b> Integer DN langsung ke <code>normalizedDifference</code> memberi NDVI yang salah karena offset −0.2 tidak saling meniadakan.</div>
+    <div class="bad"><b>Hanya filter <code>CLOUD_COVER</code>.</b> Itu persen per scene, bukan per piksel AOI. Mask per piksel tetap wajib.</div>
+    <div class="bad"><b>Menghitung curah hujan bulanan dengan <code>mean()</code></b> lalu melaporkannya sebagai “mm/bulan”. Itu mm/hari.</div>
+    <div class="bad"><b>IMERG dijumlahkan tanpa × 0.5.</b> Hasilnya dua kali lipat dari total sebenarnya.</div>
+    <div class="bad"><b>ERA5 precipitation dalam meter</b> dibaca sebagai mm → nilai 1000× terlalu kecil.</div>
+    <div class="bad"><b>LST dianggap suhu udara.</b> Untuk kesehatan/ekonomi, pakai suhu udara (ERA5/stasiun); LST untuk pola spasial permukaan.</div>
+    <div class="bad"><b>Export tanpa <code>scale</code>/<code>crs</code>.</b> Komposit default ke 1° atau hasil resample aneh.</div>
+    <div class="bad"><b>Sambung DMSP + VIIRS</b> atau Landsat 7 + 8 + S2 tanpa harmonisasi, lalu menyimpulkan “tren”.</div>
+    <div class="bad"><b>Gas flare dan kapal ikut dihitung</b> sebagai aktivitas ekonomi di NTL.</div>
+    <div class="bad"><b>Membandingkan komposit musim berbeda</b> (kemarau 2019 vs hujan 2024) dan menyebutnya perubahan tutupan lahan.</div>
+  </div>
+</section>
+
+<!-- ============ CHECKLIST ============ -->
+<section id="checklist">
+  <h2><span class="dot" style="background:var(--accent)"></span>Checklist sebelum menyimpulkan</h2>
+  <div class="grid3">
+    <div class="card"><h4>Data</h4><ul class="check">
+      <li>ID koleksi & versi tercatat</li><li>Periode & musim konsisten</li><li>Satu sensor per seri (atau harmonisasi)</li><li>Scale/offset diterapkan</li></ul></div>
+    <div class="card"><h4>Pembersihan</h4><ul class="check">
+      <li>Mask awan per piksel</li><li>Mask air / laut sesuai variabel</li><li>Peta count observasi valid</li><li>Outlier (api, flare) ditangani</li></ul></div>
+    <div class="card"><h4>Agregasi & laporan</h4><ul class="check">
+      <li><code>scale</code> & <code>crs</code> eksplisit</li><li>Reducer sesuai (sum vs mean)</li><li>Satuan di header tabel</li><li>Uji sensitivitas ambang</li><li>Validasi dengan referensi/stasiun</li></ul></div>
+  </div>
+</section>
+
+<footer>Repo: <a href="https://github.com/ansyaku/gisss">ansyaku/gisss</a> · Rujukan utama: katalog Google Earth Engine (developers.google.com/earth-engine/datasets), USGS Landsat Collection 2, Copernicus Sentinel-2, CHIRPS (Funk et al. 2015), MODIS LST (Wan 2014), VIIRS VNL (Elvidge et al. 2021), Black Marble (Román et al. 2018), Xu (2006) MNDWI, Roy et al. (2016) harmonisasi Landsat.</footer>
+</main>
+</div>
+
+<script>
+// Copy buttons
+document.querySelectorAll('.codebox').forEach(function(box){
+  var b=document.createElement('button'); b.className='copy'; b.textContent='Salin';
+  b.onclick=function(){ navigator.clipboard.writeText(box.querySelector('pre').innerText).then(function(){ b.textContent='Tersalin'; setTimeout(function(){b.textContent='Salin';},1400); }); };
+  box.appendChild(b);
+});
+
+// Index formula helper
+var B={
+  s2:{blue:'B2',green:'B3',red:'B4',nir:'B8',swir1:'B11',swir2:'B12',scale:'× 0.0001',coll:'COPERNICUS/S2_SR_HARMONIZED'},
+  l89:{blue:'SR_B2',green:'SR_B3',red:'SR_B4',nir:'SR_B5',swir1:'SR_B6',swir2:'SR_B7',scale:'× 0.0000275 − 0.2',coll:'LANDSAT/LC08|LC09/C02/T1_L2'},
+  l57:{blue:'SR_B1',green:'SR_B2',red:'SR_B3',nir:'SR_B4',swir1:'SR_B5',swir2:'SR_B7',scale:'× 0.0000275 − 0.2',coll:'LANDSAT/LT05|LE07/C02/T1_L2'},
+  modis:{blue:'sur_refl_b03',green:'sur_refl_b04',red:'sur_refl_b01',nir:'sur_refl_b02',swir1:'sur_refl_b06',swir2:'sur_refl_b07',scale:'× 0.0001',coll:'MODIS/061/MOD09A1'}
+};
+var I={
+  ndvi:{a:'nir',b:'red',name:'NDVI',note:'Vegetasi. Nilai > 0.6 = vegetasi rapat.'},
+  ndbi:{a:'swir1',b:'nir',name:'NDBI',note:'Terbangun. Tanah terbuka juga positif — kombinasikan dengan NDVI & mask air.'},
+  ndwi:{a:'green',b:'nir',name:'NDWI',note:'Air terbuka (McFeeters). Di kota, MNDWI lebih baik.'},
+  mndwi:{a:'green',b:'swir1',name:'MNDWI',note:'Air permukaan, lebih tahan noise bangunan.'},
+  evi:{name:'EVI',note:'Tidak jenuh di hutan rapat. Butuh reflektansi yang sudah diskala (0–1).'}
+};
+function render(){
+  var s=B[document.getElementById('selSensor').value], k=document.getElementById('selIdx').value, ix=I[k], h;
+  if(k==='evi'){
+    h='<div class="formula">2.5 × ('+s.nir+' − '+s.red+') / ('+s.nir+' + 6×'+s.red+' − 7.5×'+s.blue+' + 1)</div>'+
+      '<code>img.expression("2.5*((N-R)/(N+6*R-7.5*B+1))", {N: img.select("'+s.nir+'"), R: img.select("'+s.red+'"), B: img.select("'+s.blue+'")})</code>';
+  } else {
+    h='<div class="formula">'+ix.name+' = ('+s[ix.a]+' − '+s[ix.b]+') / ('+s[ix.a]+' + '+s[ix.b]+')</div>'+
+      '<code>img.normalizedDifference(["'+s[ix.a]+'", "'+s[ix.b]+'"]).rename("'+ix.name+'")</code>';
+  }
+  h+='<p style="margin:8px 0 0"><span class="tag">'+s.coll+'</span><span class="tag w">skala '+s.scale+'</span> '+ix.note+'</p>';
+  document.getElementById('idxOut').innerHTML=h;
+}
+document.getElementById('selSensor').onchange=render;
+document.getElementById('selIdx').onchange=render;
+render();
+
+// Active nav highlight
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var obs=new IntersectionObserver(function(es){
+  es.forEach(function(e){ if(e.isIntersecting){ links.forEach(function(l){ l.classList.toggle('on', l.getAttribute('href')==='#'+e.target.id); }); } });
+},{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section').forEach(function(s){ obs.observe(s); });
+</script>
+</body>
+</html>
